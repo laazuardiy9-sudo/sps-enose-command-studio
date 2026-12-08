@@ -3,7 +3,7 @@ param(
     [switch]$PrivateRepo
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 $ProjRoot = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location -LiteralPath $ProjRoot
 
@@ -31,17 +31,23 @@ $visFlag = if ($PrivateRepo) { "--private" } else { "--public" }
 $repoFull = "$ghUser/$RepoName"
 
 Write-Host "[2/4] Membuat / menautkan repositori GitHub ($repoFull)..." -ForegroundColor Cyan
-gh repo view $repoFull 2>$null | Out-Null
+gh repo view $repoFull *> $null
 if ($LASTEXITCODE -ne 0) {
     gh repo create $RepoName $visFlag --source=. --remote=origin --push --description "SPS E-Nose Command Studio v3.0: Python DSP, Chemometrics PCA/Silhouette, ESP32-S3 Rust, Gnuplot, Windows EXE & GitHub Pages"
+    if ($LASTEXITCODE -ne 0) { throw "Gagal membuat/push repositori GitHub." }
 } else {
     $hasOrigin = git remote get-url origin 2>$null
     if (-not $hasOrigin) { git remote add origin "https://github.com/$repoFull.git" }
     git push -u origin main
+    if ($LASTEXITCODE -ne 0) { throw "Gagal push ke origin main." }
 }
 
 Write-Host "[3/4] Mengaktifkan GitHub Pages (branch: main, folder: /docs)..." -ForegroundColor Cyan
-gh api -X POST "repos/$repoFull/pages" -f "source[branch]=main" -f "source[path]=/docs" 2>$null | Out-Null
+$pagesCheck = gh api "repos/$repoFull/pages" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    gh api -X POST "repos/$repoFull/pages" -f "source[branch]=main" -f "source[path]=/docs"
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Gagal mengaktifkan Pages otomatis; cek Settings -> Pages di GitHub." }
+}
 $pagesUrl = "https://$ghUser.github.io/$RepoName/"
 
 Write-Host "[4/4] Memperbarui tautan live di README.md & push..." -ForegroundColor Cyan
