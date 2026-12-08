@@ -1,0 +1,14 @@
+ARCHIVE: Datasets.zip
+SIZE_BYTES: 145612928
+SHA256: 14804d048b5fbc9b41138066c3481f2900649f554e69eb8d6b0d07a75d10b963
+REAL_FILES: 914
+IGNORED_MACOSX_FILES: 421
+------------------------------------------------------------------------------
+Calibration chemicals selection for electronic noses based on Silhouette coefficient | files=438 | bytes=315491554 | exts=[(no_ext):4, .iml:2, .py:2, .txt:420, .xml:8, .zip:2]
+Dataset for electronic nose from various beef cuts | files=2 | bytes=2120570 | exts=[.pdf:1, .xlsx:1]
+MOS-Based Gas and NIR Spectral Sensors Data for Quality Analysis of Fruits and Vegetables | files=41 | bytes=1836534 | exts=[.csv:40, .pdf:1]
+Mixed explosives dataset | files=4 | bytes=7902907 | exts=[.h5:1, .pdf:1, .txt:1, .zip:1]
+Multi-Task Spiking Neural Network for Simultaneous Vapor Recognition and Concentration Estimation | files=2 | bytes=2468983 | exts=[.pdf:1, .xlsx:1]
+NH3H2 Gas mixture dataset for Electronic Nose system | files=2 | bytes=3948308 | exts=[.csv:1, .pdf:1]
+Staircase thermal modulation artificial OB dataset | files=3 | bytes=670360 | exts=[.pdf:1, .xlsx:2]
+The dataset for pork adulteration from electronic nose system | files=422 | bytes=2051447 | exts=[.csv:420, .pdf:1, .zip:1]

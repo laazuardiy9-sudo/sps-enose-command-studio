@@ -1,0 +1,80 @@
+{
+  "seed": 2026,
+  "python_version": "3.11.9",
+  "numpy_version": "2.4.6",
+  "all_passed": true,
+  "tests": [
+    {
+      "test": "Konvolusi manual vs NumPy (N=64, M=9, seed=2026)",
+      "max_abs_error": 4.440892098500626e-16,
+      "passed": true
+    },
+    {
+      "test": "Konvolusi FFT (L=128) vs langsung",
+      "max_abs_error": 1.7763568394002505e-15,
+      "passed": true
+    },
+    {
+      "test": "DFT langsung vs NumPy FFT (N=64)",
+      "max_abs_error": 3.3605114039837076e-13,
+      "passed": true
+    },
+    {
+      "test": "DFT-IDFT roundtrip",
+      "max_abs_error": 1.8707257964933888e-14,
+      "passed": true
+    },
+    {
+      "test": "Teorema Parseval (galat relatif)",
+      "max_abs_error": 0.0,
+      "passed": true
+    },
+    {
+      "test": "Running sum O(1) vs lfilter (M=9)",
+      "max_abs_error": 4.440892098500626e-16,
+      "passed": true
+    },
+    {
+      "test": "Skala amplitudo rFFT (N genap=256 Hann & N ganjil=255 Rect)",
+      "max_abs_error": 4.440892098500626e-16,
+      "passed": true
+    },
+    {
+      "test": "Periodogram PSD density vs scipy.signal.periodogram",
+      "max_abs_error": 3.9968028886505635e-15,
+      "passed": true
+    },
+    {
+      "test": "Perkalian sinusoid 35 Hz x 110 Hz -> 75 & 145 Hz (amp=0.5)",
+      "max_abs_error": 7.771561172376096e-16,
+      "passed": true
+    }
+  ],
+  "benchmark": [
+    {
+      "N": 16,
+      "dft_direct_sec": 0.0003470333334310756,
+      "numpy_fft_sec": 6.87399999878835e-06
+    },
+    {
+      "N": 32,
+      "dft_direct_sec": 0.0010474333333453008,
+      "numpy_fft_sec": 7.454199996573152e-06
+    },
+    {
+      "N": 64,
+      "dft_direct_sec": 0.003198800000366949,
+      "numpy_fft_sec": 7.593400001496775e-06
+    },
+    {
+      "N": 128,
+      "dft_direct_sec": 0.014314000000013039,
+      "numpy_fft_sec": 8.733200000278885e-06
+    },
+    {
+      "N": 256,
+      "dft_direct_sec": 0.05523946666653501,
+      "numpy_fft_sec": 9.928600000421284e-06
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+[package]
+name = "rust_esp32s3_enose"
+version = "0.1.0"
+edition = "2021"
+authors = ["Muhammad Iqbal Lazuardi <2042251073>"]
+description = "Modul DSP E-Nose no_std untuk ESP32-S3 (Xtensa LX7 FPU f32) & Streaming Serial ke GNUplot"
+
+[features]
+default = ["std"]
+std = []
+# Aktifkan fitur `esp32s3` saat kompilasi silang dengan `cargo build --target xtensa-esp32s3-espidf`
+esp32s3 = []
+
+[lib]
+name = "rust_esp32s3_enose"
+path = "src/lib.rs"
+
+[[bin]]
+name = "simulate_esp32_stream"
+path = "src/bin/simulate_esp32_stream.rs"
+required-features = ["std"]

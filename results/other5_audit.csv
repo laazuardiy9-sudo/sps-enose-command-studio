@@ -1,0 +1,6 @@
+group,format,shape_example,structure_note,is_time_series
+Pork adulteration,CSV (420 file),60 x 10,7 kelas komposisi (S000..S100) x 60 ulangan; 8 MOS + suhu & RH; Ts=2s sesuai dokumentasi.,True
+Mixed explosives,HDF5 (.h5) + TXT label,420 rekaman x 7 kanal x 300 sampel,"6 MOX + suhu, biner Explosives/No_explosives, Ts=1s.",True
+Multi-task SNN (Polymer array),XLSX,3800+ baris x 56 kolom,"8 IDA x 7 sensor komposit polimer-karbon (56 kanal), 47 siklus paparan, Ts=30s.",True
+Staircase thermal modulation,XLSX (data + label),99 x 450 (30 MOS x 15 tegangan pemanas),"Sumbu kolom adalah 15 langkah tegangan pemanas (dV=0.2V), BUKAN deret waktu biasa.",False
+Calibration chemicals,TXT kolom spasi (419 file),~1454 baris x 56 token (39 gas + 7 lingkungan + meta),"14 bahan kimia x 3 konsentrasi, 2 batch (Des 2021 & Apr 2022); memuat dropout impulsif, saturasi -5000, & sample-and-hold.",True

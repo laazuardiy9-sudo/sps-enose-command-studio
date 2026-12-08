@@ -1,0 +1,283 @@
+{
+  "archive": {
+    "archive_name": "Datasets.zip",
+    "size_bytes": 145612928,
+    "sha256": "14804d048b5fbc9b41138066c3481f2900649f554e69eb8d6b0d07a75d10b963",
+    "real_files": 914,
+    "ignored_macosx_files": 421,
+    "groups": [
+      {
+        "group": "Calibration chemicals selection for electronic noses based on Silhouette coefficient",
+        "files": 438,
+        "bytes": 315491554,
+        "extensions": {
+          "(no_ext)": 4,
+          ".xml": 8,
+          ".iml": 2,
+          ".py": 2,
+          ".zip": 2,
+          ".txt": 420
+        },
+        "docs": [
+          "readme.txt"
+        ]
+      },
+      {
+        "group": "Dataset for electronic nose from various beef cuts",
+        "files": 2,
+        "bytes": 2120570,
+        "extensions": {
+          ".pdf": 1,
+          ".xlsx": 1
+        },
+        "docs": [
+          "Documents.pdf"
+        ]
+      },
+      {
+        "group": "MOS-Based Gas and NIR Spectral Sensors Data for Quality Analysis of Fruits and Vegetables",
+        "files": 41,
+        "bytes": 1836534,
+        "extensions": {
+          ".csv": 40,
+          ".pdf": 1
+        },
+        "docs": [
+          "Documentation.pdf"
+        ]
+      },
+      {
+        "group": "Mixed explosives dataset",
+        "files": 4,
+        "bytes": 7902907,
+        "extensions": {
+          ".pdf": 1,
+          ".txt": 1,
+          ".h5": 1,
+          ".zip": 1
+        },
+        "docs": [
+          "Documents.pdf"
+        ]
+      },
+      {
+        "group": "Multi-Task Spiking Neural Network for Simultaneous Vapor Recognition and Concentration Estimation",
+        "files": 2,
+        "bytes": 2468983,
+        "extensions": {
+          ".pdf": 1,
+          ".xlsx": 1
+        },
+        "docs": [
+          "Documents.pdf"
+        ]
+      },
+      {
+        "group": "NH3H2 Gas mixture dataset for Electronic Nose system",
+        "files": 2,
+        "bytes": 3948308,
+        "extensions": {
+          ".pdf": 1,
+          ".csv": 1
+        },
+        "docs": [
+          "Documents.pdf"
+        ]
+      },
+      {
+        "group": "Staircase thermal modulation artificial OB dataset",
+        "files": 3,
+        "bytes": 670360,
+        "extensions": {
+          ".xlsx": 2,
+          ".pdf": 1
+        },
+        "docs": [
+          "dataset introduction.pdf"
+        ]
+      },
+      {
+        "group": "The dataset for pork adulteration from electronic nose system",
+        "files": 422,
+        "bytes": 2051447,
+        "extensions": {
+          ".csv": 420,
+          ".zip": 1,
+          ".pdf": 1
+        },
+        "docs": [
+          "Documents.pdf"
+        ]
+      }
+    ]
+  },
+  "D1_NH3_H2": {
+    "rows": 52535,
+    "features": 10,
+    "conditions": 35,
+    "rows_per_condition_unique": [
+      1501
+    ],
+    "missing_cells": 0,
+    "duplicate_rows": 34,
+    "timestamp_available": false,
+    "frequency_unit": "cycles/stored-sample",
+    "retained_anomaly_pair": [
+      180.0,
+      2.0
+    ],
+    "cond_75_75_f8_f9": {
+      "corr_response": 0.998608,
+      "corr_diff_sample": 0.968723,
+      "var_z_avg": 0.999304,
+      "var_z_diff": 0.002783
+    },
+    "tradeoff_75_75_f8": [
+      {
+        "M": 5,
+        "delay_samples": 2,
+        "roughness_orig": 0.339511,
+        "roughness_filt": 0.333944,
+        "roughness_ratio": 0.9836,
+        "rms_change": 0.0449
+      },
+      {
+        "M": 11,
+        "delay_samples": 5,
+        "roughness_orig": 0.331257,
+        "roughness_filt": 0.311466,
+        "roughness_ratio": 0.9403,
+        "rms_change": 0.1889
+      },
+      {
+        "M": 21,
+        "delay_samples": 10,
+        "roughness_orig": 0.320309,
+        "roughness_filt": 0.278117,
+        "roughness_ratio": 0.8683,
+        "rms_change": 0.5121
+      },
+      {
+        "M": 51,
+        "delay_samples": 25,
+        "roughness_orig": 0.304437,
+        "roughness_filt": 0.211793,
+        "roughness_ratio": 0.6957,
+        "rms_change": 1.5824
+      },
+      {
+        "M": 101,
+        "delay_samples": 50,
+        "roughness_orig": 0.299607,
+        "roughness_filt": 0.159042,
+        "roughness_ratio": 0.5308,
+        "rms_change": 3.1386
+      }
+    ],
+    "all_350_m21": {
+      "count": 350,
+      "median_roughness_ratio": 0.8769,
+      "min_roughness_ratio": 0.3839,
+      "max_roughness_ratio": 0.9928
+    }
+  },
+  "D2_Beef_Cuts": {
+    "sheets": 12,
+    "rows_per_sheet": 2220,
+    "total_observations": 26640,
+    "ts_minutes": 1.0,
+    "fs_hz": 0.01666667,
+    "nyquist_cycles_per_min": 0.5,
+    "delta_f_cycles_per_min": 0.00045045,
+    "focus_sheet": "1.Inside-Outside",
+    "focus_channel": "MQ135",
+    "tradeoff_inside_outside_mq135": [
+      {
+        "M": 5,
+        "causal_delay_min": 2,
+        "roughness_ratio": 0.2656,
+        "rms_change": 0.1693
+      },
+      {
+        "M": 11,
+        "causal_delay_min": 5,
+        "roughness_ratio": 0.1471,
+        "rms_change": 0.2005
+      },
+      {
+        "M": 21,
+        "causal_delay_min": 10,
+        "roughness_ratio": 0.0921,
+        "rms_change": 0.2299
+      },
+      {
+        "M": 51,
+        "causal_delay_min": 25,
+        "roughness_ratio": 0.0456,
+        "rms_change": 0.29
+      },
+      {
+        "M": 101,
+        "causal_delay_min": 50,
+        "roughness_ratio": 0.0274,
+        "rms_change": 0.3395
+      }
+    ],
+    "m21_delta_band_power_db": -24.73,
+    "cross_cut_m21_median_roughness_ratio": 0.0905,
+    "rel_mq135_mq136_final_avg": -0.4528,
+    "rel_mq135_mq136_final_diff": 0.2706
+  },
+  "D3_Fruits_Vegetables": {
+    "csv_files": 40,
+    "total_rows": 18174,
+    "apple_mq135": {
+      "rows": 1230,
+      "unique_sample_ids": 10,
+      "dt_median_s": 68.0,
+      "dt_min_s": 33.0,
+      "dt_max_s": 254640.0,
+      "dt_max_hours": 70.73
+    },
+    "apple_nir_rows": 231,
+    "fft_global_allowed": false,
+    "reason": "Timestamp sangat tidak seragam + 10 identitas sampel bercampur; NIR memuat 6 komponen optik bukan deret waktu."
+  },
+  "Other_5_Groups": [
+    {
+      "group": "Pork adulteration",
+      "format": "CSV (420 file)",
+      "shape_example": "60 x 10",
+      "structure_note": "7 kelas komposisi (S000..S100) x 60 ulangan; 8 MOS + suhu & RH; Ts=2s sesuai dokumentasi.",
+      "is_time_series": true
+    },
+    {
+      "group": "Mixed explosives",
+      "format": "HDF5 (.h5) + TXT label",
+      "shape_example": "420 rekaman x 7 kanal x 300 sampel",
+      "structure_note": "6 MOX + suhu, biner Explosives/No_explosives, Ts=1s.",
+      "is_time_series": true
+    },
+    {
+      "group": "Multi-task SNN (Polymer array)",
+      "format": "XLSX",
+      "shape_example": "3800+ baris x 56 kolom",
+      "structure_note": "8 IDA x 7 sensor komposit polimer-karbon (56 kanal), 47 siklus paparan, Ts=30s.",
+      "is_time_series": true
+    },
+    {
+      "group": "Staircase thermal modulation",
+      "format": "XLSX (data + label)",
+      "shape_example": "99 x 450 (30 MOS x 15 tegangan pemanas)",
+      "structure_note": "Sumbu kolom adalah 15 langkah tegangan pemanas (dV=0.2V), BUKAN deret waktu biasa.",
+      "is_time_series": false
+    },
+    {
+      "group": "Calibration chemicals",
+      "format": "TXT kolom spasi (419 file)",
+      "shape_example": "~1454 baris x 56 token (39 gas + 7 lingkungan + meta)",
+      "structure_note": "14 bahan kimia x 3 konsentrasi, 2 batch (Des 2021 & Apr 2022); memuat dropout impulsif, saturasi -5000, & sample-and-hold.",
+      "is_time_series": true
+    }
+  ]
+}

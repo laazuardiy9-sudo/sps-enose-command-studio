@@ -1,0 +1,17 @@
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Huge raw archives & OS junk (excluded from Git; >100 MB GitHub limit)
+Datasets.zip
+Datasets/
+*.zip
+*.h5
+target/
+.DS_Store
+Thumbs.db
+*.log
+browser_evidence/

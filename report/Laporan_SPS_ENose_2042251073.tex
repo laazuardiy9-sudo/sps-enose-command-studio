@@ -1,0 +1,139 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\geometry{margin=2.4cm}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Sistem Pengolahan Sinyal (SPS) --- E-Nose Multi-Dataset Studio}
+\rhead{\small 2042251073 -- M. Iqbal Lazuardi}
+\cfoot{\thepage}
+
+\hypersetup{
+  pdftitle={Laporan Sistem Pengolahan Sinyal E-Nose Multi-Dataset - Muhammad Iqbal Lazuardi (2042251073)},
+  pdfauthor={Muhammad Iqbal Lazuardi}
+}
+
+\title{\textbf{Implementasi Rantai Pengolahan Sinyal Digital, Audit Metodologis, Kemometrika PCA, dan Simulasi Fixed-Point ESP32-S3 pada Delapan Dataset Electronic Nose}}
+\author{Muhammad Iqbal Lazuardi \\ NRP: 2042251073 \\ Departemen Instrumentasi / Sistem Pengolahan Sinyal}
+\date{8 Desember 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Laporan ini mendokumentasikan perancangan, validasi matematis, dan implementasi sistem terpadu \textbf{SPS E-Nose Command Studio v3.0} berbasis pedoman \texttt{SPS\_160\_Slide\_Akademik.pdf} pada arsip nyata \texttt{Datasets.zip} (914 berkas valid lintas delapan kelompok eksperimen sensor penciuman elektronik / \textit{Electronic Nose}, total $145{,}61\text{ MB}$, SHA-256 terverifikasi). Seluruh alur kerja mematuhi delapan guardrail metodologis (Slide 156): menghindari satuan frekuensi fiktif pada data tanpa periode cuplik terverifikasi, mempertahankan nilai ekstrem dan duplikat asli, mencegah kebocoran filter lintas-kondisi, memisahkan audit selisih waktu ($\Delta t$) tak seragam, dan tidak mengklaim metrik \textit{Signal-to-Noise Ratio} (SNR) penghalusan pada data sensor nyata yang tidak memiliki referensi bebas derau. Sistem dilengkapi sembilan uji unit sintetis--analitis (galat maks $0{,}00 \times 10^0$ hingga $3{,}36 \times 10^{-13}$), proyeksi PCA berbasis SVD dan Koefisien Silhouette pada kedelapan dataset, simulator \textit{hardware-in-the-loop} ADC 12-bit serta filter Q15/Ring-Buffer ESP32-S3 (\texttt{SQNR} kuantisasi $69{,}14\text{--}75{,}28\text{ dB}$), modul Rust \texttt{\#![no\_std]}, skrip multiplot Gnuplot 5+, antarmuka Studio web/statis GitHub Pages, dan peluncur native Windows 64-bit (\texttt{SPS\_ENose\_Studio.exe}).
+\end{abstract}
+
+\section{Pendahuluan dan Arsitektur Sistem}
+Pemrosesan sinyal sensor gas semikonduktor oksida logam (MOS/MOX) dan array polimer menghadapi tantangan khas: pergeseran garis dasar (\textit{baseline drift}), derau kuantisasi ADC, lonjakan impulsif (\textit{spike}), saturasi pembacaan, serta jeda akuisisi tak seragam antar-sesi. Untuk menjamin keterulangan ilmiah sesuai \texttt{SPS\_160\_Slide\_Akademik.pdf}, sistem dibangun dalam empat lapisan yang terintegrasi secara non-destruktif terhadap arsip sumber \texttt{Datasets.zip}:
+\begin{enumerate}
+  \item \textbf{Mesin Numerik Python (\texttt{code/sps\_core.py} \& \texttt{analyze\_sps.py}):} Konvolusi langsung vs FFT, DFT vs rFFT satu sisi berskala \textit{coherent gain}, Periodogram/Welch PSD, 9 tapis digital (Moving Average, Savitzky--Golay, Gaussian, EWMA $O(1)$, Butterworth, Bessel, Notch, Median, Hampel), kinetika turunan ($\mathrm{d}y/\mathrm{d}t$, $\mathrm{d}^2y/\mathrm{d}t^2$), ekstraksi 12 fitur fisik/kinetik, PCA berbasis SVD, dan Koefisien Silhouette.
+  \item \textbf{Antarmuka Interaktif Multi-Mode (\texttt{dashboard/server.py}, \texttt{index.html}, \& \texttt{docs/}):} Menjelajah kedelapan dataset dengan penyaringan kronologis adaptif (\textit{Tahun, Bulan, Tanggal, Jam, Fase, Shift, Sub-Blok}), Duel Filter A vs B, Radar \textit{Odor Fingerprint}, komparasi drift antar-tahun, serta ekspor langsung menuju GitHub Pages tanpa ketergantungan backend saat dijalankan daring.
+  \item \textbf{Target Embedded Rust ESP32-S3 (\texttt{code/sps.rs} \& \texttt{firmware\_esp32s3/}):} Implementasi \texttt{\#![no\_std]} Ring-Buffer Moving Average $O(1)$ integer, filter EWMA Q15 fixed-point, serta tabel rujukan \texttt{i16} terkuantisasi untuk arsitektur Xtensa LX7 240\,MHz.
+  \item \textbf{Visualisasi Eksternal & Desktop Native:} Skrip Gnuplot 5+ dengan data inline (\texttt{\$SPS\_DATA}) dan aplikasi kendali native Windows \texttt{SPS\_ENose\_Studio.exe}.
+\end{enumerate}
+
+\section{Validasi Uji Unit Sintetis dan Kompleksitas (Slide 119--120)}
+Sebelum menganalisis data sensor nyata, seluruh primitif numerik divalidasi dengan skrip \texttt{code/test\_sps.py} (seed deterministik \texttt{2026}, Python 3.11.9, NumPy 2.4.6). Kesembilan pengujian lulus dengan ketelitian presisi mesin, sebagaimana dirangkum pada Tabel~\ref{tab:unit_tests}.
+
+\begin{table}[h!]
+\centering
+\caption{Hasil sembilan pengujian unit sintetis dan analitis pada \texttt{test\_sps.py}.}
+\label{tab:unit_tests}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Pengujian Numerik} & \textbf{Galat Absolut Maks.} & \textbf{Status} \\
+\midrule
+Konvolusi manual vs NumPy ($N=64, M=9$) & $4{,}44 \times 10^{-16}$ & PASS \\
+Konvolusi FFT ($L=128$) vs langsung & $1{,}78 \times 10^{-15}$ & PASS \\
+DFT langsung vs NumPy FFT ($N=64$) & $3{,}36 \times 10^{-13}$ & PASS \\
+Roundtrip DFT--IDFT & $1{,}87 \times 10^{-14}$ & PASS \\
+Teorema Parseval (galat relatif) & $0{,}00 \times 10^{0}$ & PASS \\
+Running sum $O(1)$ vs \texttt{lfilter} ($M=9$) & $4{,}44 \times 10^{-16}$ & PASS \\
+Skala amplitudo rFFT ($N=256$ Hann \& $N=255$ Rect) & $4{,}44 \times 10^{-16}$ & PASS \\
+Periodogram PSD density vs \texttt{scipy.signal.periodogram} & $4{,}00 \times 10^{-15}$ & PASS \\
+Perkalian sinusoid $35\text{ Hz} \times 110\text{ Hz} \rightarrow 75\text{ \& }145\text{ Hz}$ & $7{,}77 \times 10^{-16}$ & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Audit Delapan Kelompok Dataset (\texttt{Datasets.zip})}
+Pemeriksaan arsip \texttt{Datasets.zip} (145.612.928\,B; SHA-256 \texttt{14804d04...10b963}) mencatat 914 berkas nyata (dan 421 berkas metastore \texttt{\_\_MACOSX} yang diabaikan). Ringkasan hasil pengolahan dan kepatuhan satuan ditampilkan pada Tabel~\ref{tab:datasets}.
+
+\begin{table}[h!]
+\centering
+\caption{Karakteristik terverifikasi kedelapan kelompok dataset dalam \texttt{Datasets.zip}.}
+\label{tab:datasets}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Kelompok Dataset} & \textbf{Dimensi / Berkas} & \textbf{Sumbu \& Satuan Sah} & \textbf{Temuan Metodologis} \\
+\midrule
+D1: NH$_3$--H$_2$ Mixture & 52.535 baris $\times$ 10 fitur (35 grup) & \texttt{cycles/stored-sample} & Anomali $(180,2)$ & 34 duplikat dipertahankan \\
+D2: Beef Cuts Spoilage & 12 lembar $\times$ 2.220 menit (12 kol) & \texttt{cycles/min} ($T_s=1\text{ m}$) & Nyquist $0{,}5\text{ c/m}$; $\Delta P_B = -24{,}73\text{ dB}$ \\
+D3: Fruits \& Veg & 40 CSV (18.174 baris, 2025 UTC) & \texttt{Irregular} $\Delta t$ / NIR & Apple MQ135 $\Delta t$ med $68\text{ s}$, maks $70{,}73\text{ j}$ \\
+Calibration Chemicals & 419 TXT (Des 2021 -- Mei 2022) & $1\text{ Hz}$ ($T_s=1\text{ s}$) & Jam real 09--20; sel saturasi $<-1000$ \\
+Pork Adulteration & 420 CSV ($60 \times 10$, 7 kelas) & $0{,}5\text{ Hz}$ ($T_s=2\text{ s}$) & 8 MQ + \texttt{Temp\_C}/\texttt{RH\_pct} tak dicampur \\
+Mixed Explosives & 420 rekaman $\times 7 \times 300$ (.h5) & $1\text{ Hz}$ ($T_s=1\text{ s}$) & Uji lag fasa \texttt{lfilter} vs \texttt{filtfilt} \\
+Polymer Vapour Array & $3.800+$ baris $\times$ 56 kanal (.xlsx) & $1/30\text{ Hz}$ ($T_s=30\text{ s}$) & 47 siklus paparan (durasi $31{,}7\text{ jam}$) \\
+Staircase Thermal OB & $99 \times 450$ (30 MOS $\times$ 15 V) & \texttt{cycles/Volt} ($\Delta V=0{,}2\text{ V}$) & Sumbu tegangan pemanas, bukan waktu \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig1_overview_8_datasets.png}
+  \caption{Ikhtisar dimensi, bentuk gelombang representatif, dan struktur domain kedelapan kelompok dataset E-Nose.}
+  \label{fig:overview}
+\end{figure}
+
+\section{Evaluasi Tapis Digital, Spektral, dan Kemometrika PCA}
+Karena data sensor nyata tidak memiliki sinyal dasar bebas-derau (\textit{ground truth}), kualitas penghalusan diukur menggunakan rasio kekasaran (\textit{roughness ratio} $R_{\text{filt}}/R_{\text{orig}}$), perubahan RMS, tunda kausal (\textit{delay}), dan peredaman daya pita frekuensi tinggi $\Delta P_B$ (Slide 76 \& 140):
+\begin{itemize}
+  \item \textbf{D1 NH$_3$--H$_2$ (75,75):} Korelasi antar-kanal \texttt{feature 8} vs \texttt{feature 9} sangat erat ($r = 0{,}998608$; korelasi beda-pertama $0{,}968723$). Evaluasi Moving Average $M=21$ pada seluruh 350 pasangan kondisi--fitur menghasilkan median \textit{roughness ratio} $0{,}8769$ (rentang $0{,}3839\text{--}0{,}9928$).
+  \item \textbf{D2 Beef Cuts:} Pada \texttt{1.Inside-Outside} kanal \texttt{MQ135} ($M=21$, interior valid 2.200 sampel bebas efek tepi), diperoleh \textit{roughness ratio} $0{,}0921$, delay kausal $10\text{ menit}$, RMS perubahan $0{,}2299$, dan redaman daya pita $[0{,}1; 0{,}5]\text{ cycles/min}$ sebesar $\Delta P_B = -24{,}73\text{ dB}$. Lintas 12 lembar potongan daging, median \textit{roughness ratio} adalah $0{,}0905$ ($\Delta P_B$ antara $-22{,}96\text{ dB}$ hingga $-24{,}76\text{ dB}$).
+  \item \textbf{Kemometrika PCA (SVD) \& Silhouette:} Analisis komponen utama pada matriks terstandarisasi Z-score menghasilkan pemisahan klaster dengan skor Silhouette $0{,}3104$ pada D2 Beef (\texttt{MQ3} terkuat, $\text{PC1}+\text{PC2}=86{,}95\%$), $0{,}1621$ pada D5 Pork (\texttt{MQ136}), serta variansi kumulatif $93{,}89\%$ pada D1 NH$_3$--H$_2$ (\texttt{feature 2}).
+\end{itemize}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig3_spektral_fft_psd_stft.png}
+  \caption{Analisis domain frekuensi menggunakan Periodogram/Welch PSD dan spektrogram STFT sesuai konvensi skala Slide 111 \& 139.}
+  \label{fig:spectral}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig5_pca_dan_regresi.png}
+  \caption{Proyeksi ruang multivariat dan hubungan fitur antar-kanal pada dataset E-Nose.}
+  \label{fig:pca}
+\end{figure}
+
+\section{Simulasi Hardware-in-the-Loop ESP32-S3, Rust, dan Status Verifikasi}
+Pada jalur hilir ke mikrokontroler **ESP32-S3** (Xtensa LX7 240\,MHz, 512\,KB SRAM), sinyal sensor disimulasikan melewati kuantisasi SAR ADC 12-bit (`0..4095`), tapis `RingBufferMA<M>` integer $O(1)$, dan filter EWMA Q15 fixed-point.
+\begin{itemize}
+  \item Pada D2 \texttt{1.Inside-Outside} (\texttt{MQ135}, $M=21$), simulasi kuantisasi 12-bit mencapai \texttt{SQNR} kuantisasi $69{,}14\text{ dB}$ dengan $\text{RMSE}$ antara tapis integer fixed-point dan referensi \texttt{float64} hanya $0{,}001115$ (galat maks $0{,}002198$), beban komputasi $22\text{ siklus/sampel}$ ($9{,}2 \times 10^{-6}\%$ CPU @ 240\,MHz), serta jejak memori $4.506\text{ byte}$ ($0{,}8595\%$ dari 512\,KB SRAM).
+  \item Pada D1 \texttt{Label \#11} (\texttt{feature 8}), \texttt{SQNR} kuantisasi 12-bit tercatat $75{,}28\text{ dB}$ ($\text{RMSE} = 0{,}008765$; SRAM $3.068\text{ B}$ atau $0{,}5852\%$).
+  \item \textbf{Catatan Jujur Status Kompilasi Rust (Slide 156):} Sesuai \texttt{results/rust\_verification.json}, kompilator \texttt{rustc} maupun \texttt{cargo} tidak terpasang pada lingkungan eksekusi ini (\texttt{rustc\_found: false}, status: \texttt{not\_executed\_no\_compiler}). Modul Rust \texttt{code/sps.rs} serta crate \texttt{firmware\_esp32s3/} disiapkan penuh dengan rujukan 2.220 sampel Python agar siap dikompilasi pada mesin ber-toolchain Rust.
+\end{itemize}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig4_filter_digital_fasa_dan_esp32.png}
+  \caption{Perbandingan respons magnitudo, pergeseran fasa filter kausal vs \texttt{filtfilt}, serta efisiensi kuantisasi \texttt{i16}/ADC untuk ESP32-S3.}
+  \label{fig:esp32}
+\end{figure}
+
+\section{Kesimpulan}
+Seluruh rantai pengolahan sinyal untuk delapan dataset E-Nose telah diaudit dan direalisasikan ke dalam ekosistem terpadu: skrip uji tervalidasi presisi mesin ($< 10^{-12}$), laporan dan statistik bebas klaim SNR fiktif, kode firmware Rust ESP32-S3 \texttt{\#![no\_std]}, skrip Gnuplot 5+ siap plot, peluncur desktop native \texttt{SPS\_ENose\_Studio.exe}, serta dashboard web interaktif yang dapat diakses langsung oleh dosen melalui GitHub Pages tanpa instalasi lokal.
+
+\end{document}

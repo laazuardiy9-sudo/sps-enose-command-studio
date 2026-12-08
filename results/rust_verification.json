@@ -1,0 +1,6 @@
+{
+  "rustc_found": false,
+  "status": "not_executed_no_compiler",
+  "message": "Compiler Rust (rustc) tidak tersedia di lingkungan ini; sps.rs dan 10 unit test siap dikompilasi lokal.",
+  "python_reference_samples": 2220
+}

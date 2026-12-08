@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPS E-Nose Command Studio v3.0 — DSP, Kemometrika PCA, Radar &amp; ESP32-S3 HIL</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --surface: #0f182b;
+      --surface-2: #15223b;
+      --surface-3: #1c2d4d;
+      --border: #24385e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --cyan: #22d3ee;
+      --header-bg: linear-gradient(135deg, #060b16 0%, #0f2142 60%, #132a52 100%);
+      --input-bg: #0a1222;
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --amber: #d97706;
+      --emerald: #059669;
+      --rose: #dc2626;
+      --violet: #7c3aed;
+      --cyan: #0891b2;
+      --header-bg: linear-gradient(135deg, #0b1e36 0%, #14355c 100%);
+      --input-bg: #ffffff;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .topbar {
+      background: var(--header-bg);
+      color: #f8fafc;
+      padding: 9px 16px;
+      border-bottom: 2px solid var(--amber);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--amber), #ea580c);
+      display: grid; place-items: center; font-weight: 900; color: #fff; font-size: 13px;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
+    }
+    .brand h1 { margin: 0; font-size: 15px; letter-spacing: 0.25px; display: flex; align-items: center; gap: 7px; }
+    .v-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; background: rgba(16,185,129,0.22); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .brand p { margin: 0; font-size: 11.5px; color: #cbd5e1; }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .top-select {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      max-width: 280px;
+    }
+    .top-select option { color: #0f172a; background: #fff; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .btn {
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-0.5px); }
+    .btn.primary { background: var(--accent); color: #04101f; border-color: var(--accent); }
+    .btn.amber { background: var(--amber); color: #0f172a; border-color: var(--amber); }
+    .btn.emerald { background: var(--emerald); color: #041f16; border-color: var(--emerald); }
+    .btn.rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .btn.sm { padding: 3.5px 8px; font-size: 11.5px; }
+
+    .shell { display: flex; min-height: calc(100vh - 82px); }
+    aside.sidebar {
+      width: 336px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 11px;
+      overflow-y: auto;
+      max-height: calc(100vh - 56px);
+      position: sticky;
+      top: 56px;
+      transition: width 0.2s, padding 0.2s;
+    }
+    aside.sidebar.collapsed { width: 0; padding: 0; overflow: hidden; border-right: none; }
+    .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    .viewbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+    }
+    .viewbar button {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .viewbar button:hover { color: var(--text); background: rgba(56, 189, 248, 0.04); }
+    .viewbar button.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.07); }
+
+    .content { padding: 13px 16px 46px; }
+    .view-pane { display: none; }
+    .view-pane.active { display: block; }
+
+    details.panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 9px;
+      overflow: hidden;
+    }
+    details.panel summary {
+      padding: 7.5px 10px;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--accent);
+      cursor: pointer;
+      user-select: none;
+      background: rgba(56, 189, 248, 0.06);
+    }
+    details.panel[open] summary { border-bottom: 1px solid var(--border); }
+    .panel-body { padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field label {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      display: flex; justify-content: space-between;
+    }
+    .field select, .field input[type="text"], .field input[type="number"] {
+      width: 100%;
+      padding: 5px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 12px;
+    }
+    .field input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; }
+    .check-row input { accent-color: var(--accent); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 9px; margin-bottom: 11px; }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent);
+    }
+    .kpi .kl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi .kv { font-size: 18px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; color: var(--text); }
+    .kpi .ks { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      margin-bottom: 12px;
+    }
+    .card-hd {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .card-hd h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+
+    .banner {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid; margin-bottom: 10px;
+      font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .banner.ok { background: rgba(16, 185, 129, 0.10); border-color: rgba(16, 185, 129, 0.35); color: var(--emerald); }
+    .banner.warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.40); color: var(--amber); }
+    .banner.info { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.35); color: var(--accent); }
+
+    /* OSCILLOSCOPE STREAM BAR */
+    .osc-bar {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .osc-readout {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: var(--emerald);
+      background: var(--input-bg);
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .chart-wrap { position: relative; width: 100%; height: 280px; }
+    .chart-wrap.main { height: 335px; cursor: crosshair; }
+    .chart-wrap.sm { height: 205px; }
+    .chart-wrap.tall { height: 340px; }
+    .chart-wrap canvas { width: 100%; height: 100%; display: block; border-radius: 6px; }
+    .tooltip {
+      position: absolute; pointer-events: none; z-index: 25; display: none;
+      background: rgba(7, 13, 25, 0.95); color: #f8fafc; border: 1px solid #38bdf8;
+      padding: 6px 9px; border-radius: 6px; font-size: 11.5px;
+      font-family: ui-monospace, Consolas, monospace; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    .leg-it { display: flex; align-items: center; gap: 5px; }
+    .swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+    .seg-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .seg-pills button {
+      padding: 3.5px 8px; font-size: 11px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); cursor: pointer; font-weight: 600;
+    }
+    .seg-pills button:hover { color: var(--text); border-color: var(--accent); }
+    .seg-pills button.active { background: var(--accent); color: #04101f; border-color: var(--accent); }
+
+    .table-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 9px; border-bottom: 1px solid var(--border); text-align: left; font-variant-numeric: tabular-nums; }
+    th { background: var(--surface-2); color: var(--accent); font-weight: 700; position: sticky; top: 0; z-index: 2; }
+    tr:hover td { background: rgba(56, 189, 248, 0.06); }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+    .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge.ok { background: rgba(16, 185, 129, 0.18); color: var(--emerald); }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .badge.info { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .badge.rose { background: rgba(244, 63, 94, 0.18); color: var(--rose); }
+
+    pre.codebox {
+      background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+      overflow: auto; max-height: 330px; color: var(--text); margin: 0;
+    }
+
+    /* FOOTER STATUS BAR */
+    .statusbar {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 26px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; font-size: 11px; color: var(--muted); z-index: 45;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    /* COMMAND PALETTE MODAL (Ctrl+K) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(3, 7, 18, 0.72);
+      backdrop-filter: blur(3px); z-index: 100; display: none;
+      align-items: flex-start; justify-content: center; padding-top: 8vh;
+    }
+    .modal-backdrop.open { display: flex; }
+    .cmd-box {
+      width: min(640px, 92vw); background: var(--surface); border: 1px solid var(--accent);
+      border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); overflow: hidden;
+    }
+    .cmd-input {
+      width: 100%; padding: 12px 15px; border: none; border-bottom: 1px solid var(--border);
+      background: var(--input-bg); color: var(--text); font-size: 14px; outline: none;
+    }
+    .cmd-list { max-height: 360px; overflow-y: auto; padding: 6px; }
+    .cmd-item {
+      padding: 8px 11px; border-radius: 7px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .cmd-item:hover { background: var(--surface-2); border-left: 3px solid var(--accent); }
+
+    @media (max-width: 960px) {
+      aside.sidebar { position: fixed; left: 0; top: 56px; z-index: 40; height: calc(100vh - 82px); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <button class="btn sm" id="btnToggleSidebar" title="Buka/Tutup Panel Studio">&#9776; Studio</button>
+    <div class="brand-logo">SPS</div>
+    <div>
+      <h1>E-Nose SPS Command Studio <span class="v-tag">v3.0 DESKTOP / HIL</span></h1>
+      <p>8 Dataset (914 File) &bull; 10 Filter &amp; Duel A/B &bull; PCA + Silhouette &bull; Radar &bull; ESP32-S3 Fixed-Point &amp; Gnuplot</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn sm" id="btnCmdK" title="Pencarian Cepat Semua File &amp; Fitur (Ctrl+K)">&#128269; Cari Cepat <span class="mono" style="opacity:0.7">Ctrl+K</span></button>
+    <select id="presetSelect" class="top-select" title="Muat 12 Preset Kasus Studi SPS"></select>
+    <span id="modePill" class="pill"><span class="dot-live"></span>Memuat...</span>
+    <button class="btn sm" id="btnTheme">&#9728; Tema</button>
+    <button class="btn sm primary" id="btnExportCsv">CSV</button>
+    <button class="btn sm emerald" id="btnExportGnuplot">Gnuplot .gp</button>
+    <button class="btn sm amber" id="btnExportRust">Rust ESP32 .rs</button>
+  </div>
+</header>
+
+<div class="shell">
+  <!-- ======================== LEFT STUDIO CONTROL SIDEBAR ======================== -->
+  <aside class="sidebar" id="sidebar">
+    <details class="panel" open>
+      <summary>1. Sumber Dataset &amp; Rekaman</summary>
+      <div class="panel-body">
+        <div class="field">
+          <label>Dataset (8 Kelompok Arsip)</label>
+          <select id="ctlDataset"></select>
+        </div>
+        <div class="field" id="grpChem" style="display:none">
+          <label>Filter Bahan Kimia (14 VOC)</label>
+          <select id="ctlChemical"><option value="all">Semua 14 Bahan Kimia</option></select>
+        </div>
+        <div class="field">
+          <label>Filter Nama File / Kondisi</label>
+          <input type="text" id="ctlRecFilter" placeholder="Ketik (mis. 75, Tenderloin, apple, anqi)..." />
+        </div>
+        <div class="field">
+          <label>Rekaman / Lembar / Kondisi <span id="recCountBadge"></span></label>
+          <select id="ctlRecord"></select>
+        </div>
+        <div class="row-2" id="grpObjSess" style="display:none">
+          <div class="field">
+            <label>Objek (D3)</label>
+            <select id="ctlObject"></select>
+          </div>
+          <div class="field">
+            <label>Sesi Kontinu</label>
+            <select id="ctlSession"><option value="all">Semua Sesi</option></select>
+          </div>
+        </div>
+        <div class="field" id="grpQuality" style="display:none">
+          <label>Kelas Mutu Daging D2</label>
+          <select id="ctlQuality">
+            <option value="all">Semua Kelas (1–4)</option>
+            <option value="1">1: Excellent</option>
+            <option value="2">2: Good</option>
+            <option value="3">3: Acceptable</option>
+            <option value="4">4: Spoiled</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary>2. Hierarki Waktu &amp; Segmen (Tahun/Bulan/Hari/Jam)</summary>
+      <div class="panel-body">
+        <div class="seg-pills" style="margin-bottom:2px;">
+          <button type="button" title="Buka Dataset dengan Kalender 2021–2022 &amp; Jam 09–20" onclick="jumpToExplore({dataset:'calibration',record_key:'__ALL_TIMELINE__',ch_a:'G01',ch_b:'G06',filter:'ma',M:5})">&#128197; 2021–22</button>
+          <button type="button" title="Buka Dataset dengan Kalender UTC Agu–Nov 2025" onclick="jumpToExplore({dataset:'fruit',record_key:'mq135-gas-apple.csv',object_id:'apple1',session:'all'})">&#128197; 2025 D3</button>
+          <button type="button" title="Buka Timeline 37 Jam Pembusukan Daging Sapi" onclick="jumpToExplore({dataset:'beef',record_key:'1.Inside-Outside',ch_a:'MQ135',ch_b:'MQ136'})">&#9201; 37 Jam D2</button>
+          <button type="button" title="Buka Timeline 31.7 Jam Polymer 47 Siklus" onclick="jumpToExplore({dataset:'polymer',ch_a:'IDA1_S1',ch_b:'IDA1_S2'})">&#9201; 31.7j Poly</button>
+        </div>
+        <div id="timeCapNote" class="mono" style="font-size:11px;color:var(--amber);line-height:1.35;"></div>
+        <div class="row-2">
+          <div class="field"><label id="lblTime1">Tahun</label><select id="ctlYear"><option value="all">Semua Tahun</option></select></div>
+          <div class="field"><label id="lblTime2">Bulan</label><select id="ctlMonth"><option value="all">Semua Bulan</option></select></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label id="lblTime3">Hari / Tanggal</label><select id="ctlDay"><option value="all">Semua Hari</option></select></div>
+          <div class="field"><label id="lblTime4">Jam / Waktu</label><select id="ctlHour"><option value="all">Semua Jam</option></select></div>
+        </div>
+        <div class="field">
+          <label>Agregasi Temporal (Resampling)</label>
+          <select id="ctlAgg">
+            <option value="raw">Raw (Resolusi Asli File)</option>
+            <option value="minute">Rata-rata Per Menit</option>
+            <option value="hour">Rata-rata Per Jam</option>
+            <option value="day">Rata-rata Per Hari</option>
+          </select>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Indeks Awal</label><input type="number" id="ctlStartIdx" value="0" min="0" /></div>
+          <div class="field"><label>Indeks Akhir (-1=Full)</label><input type="number" id="ctlEndIdx" value="-1" min="-1" /></div>
+        </div>
+        <div class="seg-pills">
+          <button type="button" onclick="slicePreset('full')">Full</button>
+          <button type="button" onclick="slicePreset('p1')">1/3 Awal</button>
+          <button type="button" onclick="slicePreset('p2')">1/3 Tengah</button>
+          <button type="button" onclick="slicePreset('p3')">1/3 Akhir</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary>3. Mesin DSP &amp; Duel Filter A vs B</summary>
+      <div class="panel-body">
+        <div class="row-2">
+          <div class="field"><label>Kanal Utama (A)</label><select id="ctlChA"></select></div>
+          <div class="field"><label>Pembanding (B)</label><select id="ctlChB"></select></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Baseline Mode</label>
+            <select id="ctlBase">
+              <option value="none">None (Asli)</option>
+              <option value="diff">Difference (y - y0)</option>
+              <option value="rel">Relative ((y-y0)/y0)</option>
+              <option value="zscore">Z-Score (Std)</option>
+              <option value="minmax">Min-Max [0, 1]</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Detrending</label>
+            <select id="ctlDetrend">
+              <option value="none">None</option>
+              <option value="mean">Mean Removal</option>
+              <option value="linear">Linear Detrend</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Mesin Filter Utama (Pipeline A)</label>
+          <select id="ctlFilter">
+            <option value="none">None (Tanpa Filter)</option>
+            <option value="ma" selected>Moving Average FIR (Slide 62)</option>
+            <option value="savgol">Savitzky-Golay (Polinomial Lokal)</option>
+            <option value="gaussian">Kernel Gaussian</option>
+            <option value="ewma">EWMA O(1) (Mikrokontroler ESP32)</option>
+            <option value="butter">IIR Butterworth Low-Pass</option>
+            <option value="bessel">IIR Bessel (Fasa Datar Transien)</option>
+            <option value="notch">IIR Notch (Penolak Pita Sempit)</option>
+            <option value="median">Filter Median (Penghapus Spike)</option>
+            <option value="hampel">Filter Hampel (MAD Robust)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label><span>Jendela / Parameter M (A)</span><span class="mono" id="lblM">21</span></label>
+          <input type="range" id="ctlM" min="3" max="101" step="2" value="21" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label><span>Orde IIR</span><span class="mono" id="lblOrd">4</span></label>
+            <input type="range" id="ctlOrder" min="1" max="6" step="1" value="4" />
+          </div>
+          <div class="field">
+            <label><span>Cutoff / w0</span><span class="mono" id="lblCut">0.16</span></label>
+            <input type="range" id="ctlCutoff" min="0.02" max="0.90" step="0.02" value="0.16" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Duel Filter Pembanding (Pipeline B)</label>
+          <select id="ctlFilterB">
+            <option value="off" selected>Nonaktif (Hanya Pipeline A)</option>
+            <option value="savgol">Vs Savitzky-Golay</option>
+            <option value="ewma">Vs EWMA (ESP32 O(1))</option>
+            <option value="butter">Vs IIR Butterworth</option>
+            <option value="bessel">Vs IIR Bessel</option>
+            <option value="ma">Vs Moving Average</option>
+            <option value="median">Vs Filter Median</option>
+            <option value="hampel">Vs Filter Hampel</option>
+          </select>
+        </div>
+        <div class="field" id="grpMB" style="display:none">
+          <label><span>Jendela M (Pipeline B)</span><span class="mono" id="lblMB">21</span></label>
+          <input type="range" id="ctlMB" min="3" max="101" step="2" value="21" />
+        </div>
+        <div class="field">
+          <label>Alignment / Fasa Filter</label>
+          <select id="ctlCausal">
+            <option value="0">Centered / Zero-Phase (Offline)</option>
+            <option value="1">Kausal (Real-Time / Ada Delay)</option>
+            <option value="2" selected>Bandingkan Centered vs Kausal</option>
+          </select>
+        </div>
+        <label class="check-row"><input type="checkbox" id="ctlMulti" /> Overlay 6 Kanal Pertama</label>
+        <label class="check-row"><input type="checkbox" id="ctlStft" /> Hitung Spektrogram STFT 2D</label>
+        <label class="check-row"><input type="checkbox" id="ctlLeak" /> Demo Kebocoran Batas Grup (D1)</label>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary>4. Analisis Spektral &amp; Pita Daya</summary>
+      <div class="panel-body">
+        <div class="row-2">
+          <div class="field">
+            <label>Metode Spektrum</label>
+            <select id="ctlSpecMethod">
+              <option value="periodogram">Periodogram PSD</option>
+              <option value="welch">Welch PSD</option>
+              <option value="rfft">rFFT Amplitudo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Window</label>
+            <select id="ctlWindow">
+              <option value="hann">Hann (sym=False)</option>
+              <option value="hamming">Hamming</option>
+              <option value="blackman">Blackman</option>
+              <option value="rect">Rectangular</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Pita f_low</label><input type="number" id="ctlBandLow" value="0.1" step="0.05" min="0" /></div>
+          <div class="field"><label>Pita f_high</label><input type="number" id="ctlBandHigh" value="0.5" step="0.05" min="0.01" /></div>
+        </div>
+        <label class="check-row"><input type="checkbox" id="ctlSpecLog" checked /> Sumbu Y Spektrum Logaritmik</label>
+      </div>
+    </details>
+
+    <button class="btn primary" style="width:100%;justify-content:center;padding:8px;" onclick="runExplore(1)">&#9889; Terapkan &amp; Hitung Ulang</button>
+  </aside>
+
+  <!-- ======================== MAIN WORKSPACE ======================== -->
+  <div class="workspace">
+    <nav class="viewbar" id="viewBar">
+      <button class="active" data-view="lab">1. Signal Lab &amp; Osiloskop</button>
+      <button data-view="chemo">2. Array E-Nose, Radar &amp; PCA</button>
+      <button data-view="compare">3. Komparasi Lintas-Waktu &amp; Drift</button>
+      <button data-view="cal">4. Kalender (Tahun/Bulan/Hari/Jam)</button>
+      <button data-view="esp32">5. Simulator ESP32-S3, Rust &amp; Gnuplot</button>
+      <button data-view="audit">6. Audit 8 Dataset</button>
+      <button data-view="table">7. Tabel &amp; Statistik</button>
+      <button data-view="tests">8. Uji Unit &amp; Guardrail Slide</button>
+    </nav>
+
+    <div class="content">
+      <!-- ==================== VIEW 1: SIGNAL LAB & OSCILLOSCOPE ==================== -->
+      <section id="view-lab" class="view-pane active">
+        <div id="auditBanner" class="banner info">Memuat audit metadata...</div>
+
+        <!-- LIVE OSCILLOSCOPE STREAMING BAR -->
+        <div class="osc-bar">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:12px;color:var(--accent);">&#128225; Akuisisi Streaming Real-Time:</strong>
+            <button type="button" class="btn sm emerald" id="btnOscPlay" onclick="toggleOscStream()">&#9654; Play Stream</button>
+            <button type="button" class="btn sm" onclick="resetOscStream()">&#9198; Penuh / Stop</button>
+            <select id="oscSpeed" style="padding:3px 6px;border-radius:5px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:11.5px;">
+              <option value="2">Kecepatan 1x</option>
+              <option value="8" selected>Kecepatan 4x</option>
+              <option value="24">Kecepatan 12x</option>
+            </select>
+          </div>
+          <div class="osc-readout" id="oscReadout">Mode Statis Penuh | Tekan Play untuk simulasi akuisisi sensor sampel-demi-sampel</div>
+        </div>
+
+        <div class="kpi-grid" id="labKpis"></div>
+
+        <!-- A/B FILTER DUEL BANNER (SHOWN WHEN PIPELINE B IS ACTIVE) -->
+        <div id="duelBanner" class="banner ok" style="display:none;"></div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h3 id="mainChartTitle">Sinyal Domain Waktu / Indeks</h3>
+            <div class="seg-pills">
+              <button type="button" onclick="resetZoom()">Reset Zoom</button>
+              <button type="button" onclick="saveCanvasPng('cvMain', 'sps_signal.png')">Simpan PNG</button>
+            </div>
+          </div>
+          <div class="chart-wrap main"><canvas id="cvMain"></canvas><div class="tooltip" id="ttMain"></div></div>
+          <div class="legend" id="mainLegend"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3 id="kinTitle">Kinetika Transien Adsorpsi / Desorpsi (dy/dt &amp; d&sup2;y/dt&sup2;)</h3>
+              <span class="mono" id="kinBadge" style="color:var(--amber)"></span>
+            </div>
+            <div class="chart-wrap sm"><canvas id="cvKin"></canvas><div class="tooltip" id="ttKin"></div></div>
+            <div class="legend">
+              <div class="leg-it"><span class="swatch" style="background:var(--amber)"></span>Laju Pertama dy/dt</div>
+              <div class="leg-it"><span class="swatch" style="background:var(--violet)"></span>Percepatan d&sup2;y/dt&sup2;</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Arsitektur Filter Digital</h3>
+              <div class="seg-pills" id="filtDiagPills">
+                <button type="button" class="active" data-fdiag="mag">|H(f)| dB</button>
+                <button type="button" data-fdiag="phase">Fasa (&deg;)</button>
+                <button type="button" data-fdiag="imp">Impuls h[n]</button>
+                <button type="button" data-fdiag="step">Step s[n]</button>
+              </div>
+            </div>
+            <div class="chart-wrap sm"><canvas id="cvFreqz"></canvas><div class="tooltip" id="ttFreqz"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3 id="specTitle">Spektrum Frekuensi &amp; Pita Integrasi &Delta;P<sub>B</sub></h3>
+              <button type="button" class="btn sm" onclick="saveCanvasPng('cvSpec', 'sps_spectrum.png')">PNG</button>
+            </div>
+            <div class="chart-wrap"><canvas id="cvSpec"></canvas><div class="tooltip" id="ttSpec"></div></div>
+            <div class="legend" id="specLegend"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Diagnostik Multikanal &amp; Batas</h3>
+              <div class="seg-pills" id="secModePills">
+                <button type="button" class="active" data-sec="combo">(A+B)/2 &amp; A-B</button>
+                <button type="button" data-sec="residual">Residu</button>
+                <button type="button" data-sec="scatter">Scatter A vs B</button>
+                <button type="button" data-sec="stft">STFT 2D</button>
+                <button type="button" data-sec="dt">Audit &Delta;t</button>
+                <button type="button" data-sec="leak">Kebocoran D1</button>
+              </div>
+            </div>
+            <div class="chart-wrap"><canvas id="cvSec"></canvas><div class="tooltip" id="ttSec"></div></div>
+            <div class="legend" id="secLegend"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h3>Kurva Trade-off Moving Average M = 5..101 (Valid Interior — Slide 76 &amp; 148)</h3>
+          </div>
+          <div class="table-wrap" style="max-height:200px;">
+            <table id="tblTradeoff">
+              <thead><tr><th>Panjang Jendela (M)</th><th>Delay Kausal (sampel)</th><th>Rasio Roughness (Filt/Orig)</th><th>RMS Perubahan</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ARRAY E-NOSE, RADAR & PCA ==================== -->
+      <section id="view-chemo" class="view-pane">
+        <div class="banner info" id="chemoBanner">Memuat proyeksi kemometrika PCA &amp; koefisien Silhouette...</div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3 id="pcaTitle">Proyeksi Kemometrika 2D PCA (SVD)</h3>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge ok" id="silBadge">Silhouette: -</span>
+                <button class="btn sm" onclick="saveCanvasPng('cvPca','sps_pca.png')">PNG</button>
+              </div>
+            </div>
+            <div class="chart-wrap tall"><canvas id="cvPca"></canvas><div class="tooltip" id="ttPca"></div></div>
+            <div class="legend" id="pcaLegend"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Kontribusi Sensor Terkuat pada PCA (Top Sensor Loadings)</h3>
+              <span class="mono" id="pcaVarBadge" style="color:var(--accent)"></span>
+            </div>
+            <div class="chart-wrap tall"><canvas id="cvLoadings"></canvas><div class="tooltip" id="ttLoadings"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3>Polar Radar "Odor Fingerprint" (Fase Baseline vs Puncak vs Akhir)</h3>
+              <button class="btn sm" onclick="saveCanvasPng('cvRadar','sps_radar_fingerprint.png')">PNG</button>
+            </div>
+            <div class="chart-wrap tall"><canvas id="cvRadar"></canvas><div class="tooltip" id="ttRadar"></div></div>
+            <div class="legend">
+              <div class="leg-it"><span class="swatch" style="background:#38bdf8"></span>Baseline Awal (15%)</div>
+              <div class="leg-it"><span class="swatch" style="background:#f59e0b"></span>Puncak Respons</div>
+              <div class="leg-it"><span class="swatch" style="background:#10b981"></span>Fase Akhir (15%)</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Matriks Korelasi Antar-Sensor (Klik sel untuk muat pasangan kanal!)</h3>
+              <button class="btn sm" onclick="saveCanvasPng('cvCorrMat','sps_corr_matrix.png')">PNG</button>
+            </div>
+            <div class="chart-wrap tall"><canvas id="cvCorrMat"></canvas><div class="tooltip" id="ttCorrMat"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h3>Matriks Ekstraksi 12 Fitur Fisik &amp; Kinetik E-Nose Per Kanal</h3>
+            <button class="btn sm primary" id="btnExportFeatCsv">Unduh Matriks Fitur (.csv)</button>
+          </div>
+          <div class="table-wrap">
+            <table id="tblFeatures">
+              <thead>
+                <tr>
+                  <th>Kanal</th><th>Baseline y0</th><th>Peak Max</th><th>&Delta;R (Max-y0)</th><th>&Delta;R / |y0|</th>
+                  <th>AUC (&int;y dt)</th><th>Max |dy/dt|</th><th>Roughness</th><th>Skewness</th><th>Kurtosis</th><th>Crest</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: CROSS-TIME / BATCH COMPARISON ==================== -->
+      <section id="view-compare" class="view-pane">
+        <div class="card">
+          <div class="card-hd">
+            <h3>Studio Komparasi Lintas-Waktu, Batch, atau Kondisi (Analisis Drift &amp; Reprodusibilitas)</h3>
+            <div class="seg-pills">
+              <button type="button" onclick="loadComparePreset('cal_drift')">Drift Ammonia Des 2021 vs Apr 2022</button>
+              <button type="button" onclick="loadComparePreset('beef_cuts')">Beef Inside-Outside vs Tenderloin</button>
+              <button type="button" onclick="loadComparePreset('d1_anom')">D1 (75,75) vs Anomali (180,2)</button>
+              <button type="button" onclick="loadComparePreset('fruit_ab')">D3 Apple vs Banana MQ135</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;align-items:end;">
+            <div class="field"><label>Dataset</label><select id="cmpDataset"></select></div>
+            <div class="field"><label>Rekaman 1 (Referensi)</label><select id="cmpRec1"></select></div>
+            <div class="field"><label>Rekaman 2 (Uji / Batch Baru)</label><select id="cmpRec2"></select></div>
+            <div class="field"><label>Kanal Sensor</label><select id="cmpCh"></select></div>
+            <div class="field">
+              <label>Normalisasi</label>
+              <select id="cmpBase">
+                <option value="none">Asli (Lihat Pergeseran Drift Absolut)</option>
+                <option value="diff">Difference (y - y0)</option>
+                <option value="rel">Relative ((y-y0)/y0)</option>
+                <option value="zscore">Z-Score (Bandingkan Bentuk Kurva)</option>
+              </select>
+            </div>
+            <button class="btn primary" style="height:32px;justify-content:center;" onclick="runCompare()">Bandingkan Rekaman</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="cmpKpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><h3>Overlay Gelombang Lintas-Rekaman (Progres Ternormalisasi 0–100%)</h3></div>
+            <div class="chart-wrap"><canvas id="cvCmpWave"></canvas><div class="tooltip" id="ttCmpWave"></div></div>
+            <div class="legend" id="cmpWaveLeg"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3>Perbandingan Spektrum Daya Rekaman 1 vs Rekaman 2</h3></div>
+            <div class="chart-wrap"><canvas id="cvCmpSpec"></canvas><div class="tooltip" id="ttCmpSpec"></div></div>
+            <div class="legend" id="cmpSpecLeg"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: KALENDER DRILLDOWN ==================== -->
+      <section id="view-cal" class="view-pane">
+        <div class="card">
+          <div class="card-hd">
+            <h3 id="calTitle">Kalender &amp; Agregasi Temporal Multi-Hari / Bulan / Tahun</h3>
+            <div class="seg-pills" id="calDsPills">
+              <button type="button" class="active" data-cal="calibration">Calibration (2021–2022)</button>
+              <button type="button" data-cal="fruit">D3 Fruits &amp; Veg (2025)</button>
+              <button type="button" data-cal="beef">D2 Beef (37 Jam / 2 Hari)</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="card-hd"><h3>Distribusi Per Bulan / Periode</h3></div>
+              <div class="chart-wrap" style="height:245px;"><canvas id="cvCalMonth"></canvas><div class="tooltip" id="ttCalMonth"></div></div>
+            </div>
+            <div>
+              <div class="card-hd"><h3>Matriks Hari &times; 14 Bahan Kimia (Klik sel untuk buka di Signal Lab!)</h3></div>
+              <div class="chart-wrap" style="height:245px;"><canvas id="cvCalHeat"></canvas><div class="tooltip" id="ttCalHeat"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h3>Daftar Lengkap Per Hari / Jam</h3>
+            <input type="text" id="calSearch" placeholder="Cari tanggal/bulan/batch..." style="padding:5px 8px;border-radius:5px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:12px;width:240px;" />
+          </div>
+          <div class="table-wrap">
+            <table id="tblCalDays">
+              <thead><tr><th>Tanggal / Jam</th><th>Bulan / Rentang</th><th>Tahun / Mean</th><th>Batch / Range</th><th>File / Sampel</th><th>Komoditas / Kimia</th><th>Aksi</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: ESP32-S3 HIL, RUST & GNUPLOT ==================== -->
+      <section id="view-esp32" class="view-pane">
+        <div class="banner ok">
+          <div><strong>Jalur Hilir Embedded (Python &rarr; Rust ESP32-S3 &rarr; Gnuplot):</strong> Simulasi akurat kuantisasi SAR ADC 12-bit (0..4095), filter Ring-Buffer Integer O(1), dan Fixed-Point Q15 EWMA terhadap referensi Float64.</div>
+          <div class="mono">Target MCU: Xtensa Dual-Core LX7 @ 240 MHz (512 KB SRAM)</div>
+        </div>
+
+        <div class="kpi-grid" id="hilKpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3>Respons Float64 vs ESP32-S3 12-Bit Ring-Buffer MA vs Q15 EWMA</h3>
+              <button class="btn sm" onclick="saveCanvasPng('cvHilWave','esp32_hil_sim.png')">PNG</button>
+            </div>
+            <div class="chart-wrap"><canvas id="cvHilWave"></canvas><div class="tooltip" id="ttHilWave"></div></div>
+            <div class="legend">
+              <div class="leg-it"><span class="swatch" style="background:#94a3b8"></span>Float64 Causal Ref</div>
+              <div class="leg-it"><span class="swatch" style="background:#10b981"></span>ESP32 12-bit Integer RingMA</div>
+              <div class="leg-it"><span class="swatch" style="background:#f59e0b"></span>ESP32 Q15 Fixed-Point EWMA</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Kode Kuantisasi SAR ADC 12-Bit (0..4095) pada Pin Analog ESP32-S3</h3>
+            </div>
+            <div class="chart-wrap"><canvas id="cvHilAdc"></canvas><div class="tooltip" id="ttHilAdc"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <h3>Modul Firmware Rust <code>#![no_std]</code> (RingBufferMA + Q15Ewma + LUT)</h3>
+              <div style="display:flex;gap:6px;">
+                <button class="btn sm" onclick="copyText('rustCodeFull')">Salin</button>
+                <button class="btn sm amber" onclick="document.getElementById('btnExportRust').click()">Unduh .rs</button>
+              </div>
+            </div>
+            <pre class="codebox" id="rustCodeFull">Memuat modul Rust...</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h3>Skrip Multiplot Gnuplot 5+ Mandiri (Data Inline <code>$SPS_DATA</code>)</h3>
+              <div style="display:flex;gap:6px;">
+                <button class="btn sm" onclick="copyText('gnuplotCodeFull')">Salin</button>
+                <button class="btn sm emerald" onclick="document.getElementById('btnExportGnuplot').click()">Unduh .gp</button>
+              </div>
+            </div>
+            <pre class="codebox" id="gnuplotCodeFull">Memuat skrip Gnuplot...</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: AUDIT 8 DATASET ==================== -->
+      <section id="view-audit" class="view-pane">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><h3>Peta 35 Kondisi D1 NH<sub>3</sub>–H<sub>2</sub> (Klik titik untuk muat kondisi!)</h3></div>
+            <div class="chart-wrap"><canvas id="cvD1Map"></canvas><div class="tooltip" id="ttD1Map"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3>Perbandingan Lintas 12 Lembar D2 Beef (M=21 Roughness Ratio)</h3></div>
+            <div class="chart-wrap"><canvas id="cvD2Cross"></canvas><div class="tooltip" id="ttD2Cross"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><h3>Inventaris 8 Kelompok Arsip Datasets.zip (Slide 124)</h3><span class="mono" id="shaBadge"></span></div>
+            <div class="table-wrap">
+              <table id="tblArch8">
+                <thead><tr><th>Kelompok Dataset</th><th>File</th><th>Ukuran</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <h3>Audit 40 File CSV D3 Fruits &amp; Veg (Klik baris untuk buka!)</h3>
+              <input type="text" id="d3AuditSearch" placeholder="Filter komoditas/sensor..." style="padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:12px;" />
+            </div>
+            <div class="table-wrap">
+              <table id="tblD3Audit">
+                <thead><tr><th>Komoditas</th><th>File</th><th>Sensor</th><th>Baris</th><th>&Delta;t Med (s)</th><th>&Delta;t Maks (s)</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 7: TABEL DATA & STATISTIK ==================== -->
+      <section id="view-table" class="view-pane">
+        <div class="card">
+          <div class="card-hd"><h3>Statistik Deskriptif Kolom (Slice Aktif)</h3></div>
+          <div class="table-wrap" style="max-height:220px;">
+            <table id="tblColStats">
+              <thead><tr><th>Kanal</th><th>Mean</th><th>Std</th><th>Min</th><th>Max</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h3>Tabel Data Mentah &amp; Terfilter (<span id="tblTotalInfo">0</span> baris)</h3>
+            <div class="seg-pills">
+              <button type="button" onclick="changePage(-1)">&laquo; Prev</button>
+              <span class="mono" id="tblPageInfo" style="padding:3px 8px;">Hal 1/1</span>
+              <button type="button" onclick="changePage(1)">Next &raquo;</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tblRawData"><thead></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 8: UJI SINTETIS & CHECKLIST ==================== -->
+      <section id="view-tests" class="view-pane">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><h3>9 Pengujian Sintetis &amp; Analitis Python (Slide 120)</h3><span class="badge ok" id="badgeTests">LULUS</span></div>
+            <div class="table-wrap">
+              <table id="tblSynTests">
+                <thead><tr><th>Pengujian</th><th>Galat Maks</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3>Benchmark Python-Loop DFT O(N&sup2;) vs NumPy FFT (Slide 119)</h3></div>
+            <div class="chart-wrap"><canvas id="cvBench"></canvas><div class="tooltip" id="ttBench"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><h3>Status Kontrak Uji Lintas Bahasa Rust (Slide 152–153)</h3></div>
+            <div id="rustContractDiv" style="font-size:12.5px;"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3>Checklist 8 Kesalahan Metodologis yang Dijaga (Slide 156)</h3></div>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <tr><td>1. Menjumlahkan kanal berbeda satuan tanpa model</td><td><span class="badge ok">DICEGAH</span></td></tr>
+                  <tr><td>2. Menganggap perkalian pointwise sama dengan time shifting</td><td><span class="badge ok">DIPISAHKAN</span></td></tr>
+                  <tr><td>3. Menyebut mode <code>same</code> sebagai filter kausal</td><td><span class="badge ok">DITANDAI</span></td></tr>
+                  <tr><td>4. Mengabaikan transien startup &amp; efek tepi</td><td><span class="badge ok">VALID INTERIOR</span></td></tr>
+                  <tr><td>5. Memakai Hz tanpa T<sub>s</sub> terverifikasi (D1 NH3/H2)</td><td><span class="badge ok">CYCLES/SAMPLE</span></td></tr>
+                  <tr><td>6. Menggandakan DC/Nyquist pada amplitudo satu sisi</td><td><span class="badge ok">DIKOREKSI (c_k)</span></td></tr>
+                  <tr><td>7. Menyebut zero padding menambah resolusi fisik</td><td><span class="badge ok">TERCATAT</span></td></tr>
+                  <tr><td>8. Menyebut residual filter sebagai SNR data nyata</td><td><span class="badge ok">ROUGHNESS / &Delta;P_B</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE MODAL (Ctrl+K) -->
+<div class="modal-backdrop" id="cmdModal">
+  <div class="cmd-box">
+    <input type="text" class="cmd-input" id="cmdInput" placeholder="Ketik nama dataset, bahan kimia (mis. ammonia, thf), potongan daging, buah, atau tab..." />
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<!-- LIVE FOOTER STATUS BAR -->
+<footer class="statusbar">
+  <div id="sbLeft">SPS E-Nose Studio v3.0 &bull; Basis Metodologi: SPS_160_Slide_Akademik.pdf</div>
+  <div id="sbRight">Menghubungkan ke mesin telemetri...</div>
+</footer>
+
+<script src="snapshot.js"></script>
+<script>
+let IS_SERVER = false;
+let LAST_CMP_KIND = 'beef_cuts';
+let CATALOG = null, SUMMARY = null, EXPLORE = null, CAL_DATA = null, CHEMO_DATA = null, CMP_DATA = null;
+let CURRENT_PAGE = 1;
+let SEC_MODE = 'combo';
+let FDIAG_MODE = 'mag';
+let ZOOM_RANGE = null;
+let OSC_TIMER = null;
+let OSC_CURSOR = null;
+let CMD_ITEMS = [];
+
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function seriesColors() {
+  return [cssVar('--accent'), cssVar('--emerald'), cssVar('--amber'), cssVar('--rose'), cssVar('--violet'), cssVar('--cyan'), '#f97316', '#ec4899'];
+}
+
+async function apiGet(url, offlineFn) {
+  const t0 = performance.now();
+  if (IS_SERVER) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    const dtMs = Math.round(performance.now() - t0);
+    document.getElementById('sbLeft').textContent = `Endpoint: ${url.split('?')[0]} (${dtMs} ms) • Rekaman: ${EXPLORE ? EXPLORE.title : 'Ready'}`;
+    return data;
+  }
+  if (window.SPS_SNAPSHOT && offlineFn) return offlineFn(window.SPS_SNAPSHOT);
+  throw new Error('Offline snapshot tidak tersedia');
+}
+
+async function apiText(url, fallbackFn) {
+  if (IS_SERVER) {
+    const r = await fetch(url);
+    if (r.ok) return await r.text();
+  }
+  return fallbackFn ? fallbackFn() : '';
+}
+
+// ============================================================================
+// HIGH-DPI CANVAS PLOTTING LIBRARY
+// ============================================================================
+function prepCanvas(id) {
+  const cv = document.getElementById(id);
+  if (!cv) return null;
+  const rect = cv.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return null;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(rect.width * dpr);
+  cv.height = Math.round(rect.height * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  return { cv, ctx, w: rect.width, h: rect.height };
+}
+
+function drawLineChart(id, ttId, cfg) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  const pad = { l: 58, r: 16, t: 14, b: 34 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xs = cfg.x || [];
+  if (!xs.length) return;
+
+  let i0 = 0, i1 = xs.length;
+  if (cfg.maxIndex !== null && cfg.maxIndex !== undefined) {
+    i1 = Math.max(2, Math.min(xs.length, cfg.maxIndex));
+  } else if (cfg.zoom && cfg.enableZoom) {
+    i0 = Math.max(0, cfg.zoom[0]);
+    i1 = Math.min(xs.length, cfg.zoom[1]);
+  }
+  const xView = xs.slice(i0, i1);
+  if (!xView.length) return;
+  const xmin = xView[0], xmax = xView[xView.length - 1] || (xmin + 1);
+
+  let vals = [];
+  cfg.series.forEach(s => {
+    for (let i = i0; i < i1; i++) {
+      const v = s.y[i];
+      if (v !== null && v !== undefined && isFinite(v)) {
+        vals.push(cfg.logY ? Math.log10(Math.max(v, 1e-9)) : v);
+      }
+    }
+  });
+  let ymin = vals.length ? Math.min(...vals) : 0;
+  let ymax = vals.length ? Math.max(...vals) : 1;
+  if (ymin === ymax) { ymin -= 1; ymax += 1; }
+  const ypad = (ymax - ymin) * 0.08;
+  ymin -= ypad; ymax += ypad;
+
+  const sx = x => pad.l + ((x - xmin) / ((xmax - xmin) || 1)) * pw;
+  const sy = v => {
+    const tv = cfg.logY ? Math.log10(Math.max(v, 1e-9)) : v;
+    return pad.t + ph - ((tv - ymin) / ((ymax - ymin) || 1)) * ph;
+  };
+
+  if (cfg.bgLabels) {
+    const bgCols = { 1: 'rgba(16,185,129,0.08)', 2: 'rgba(56,189,248,0.08)', 3: 'rgba(245,158,11,0.08)', 4: 'rgba(244,63,94,0.09)' };
+    for (let i = i0; i < i1 - 1; i++) {
+      const c = bgCols[cfg.bgLabels[i]];
+      if (c) {
+        const xA = sx(xs[i]), xB = sx(xs[i + 1]);
+        ctx.fillStyle = c;
+        ctx.fillRect(xA, pad.t, Math.max(1, xB - xA), ph);
+      }
+    }
+  }
+
+  if (cfg.band) {
+    const bx0 = Math.max(pad.l, sx(cfg.band[0])), bx1 = Math.min(pad.l + pw, sx(cfg.band[1]));
+    if (bx1 > bx0) {
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+      ctx.fillRect(bx0, pad.t, bx1 - bx0, ph);
+    }
+  }
+
+  ctx.strokeStyle = cssVar('--border');
+  ctx.lineWidth = 1;
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.fillStyle = cssVar('--muted');
+  for (let i = 0; i <= 4; i++) {
+    const yy = pad.t + (ph * i) / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+    const lv = ymax - (ymax - ymin) * (i / 4);
+    const lbl = cfg.logY ? Math.pow(10, lv).toExponential(1) : (Math.abs(lv) >= 1000 ? lv.toFixed(0) : lv.toPrecision(3));
+    ctx.textAlign = 'right';
+    ctx.fillText(lbl, pad.l - 6, yy + 4);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const xx = pad.l + (pw * i) / 5;
+    ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+    const xv = xmin + (xmax - xmin) * (i / 5);
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.abs(xv) >= 100 ? xv.toFixed(0) : xv.toPrecision(3), xx, pad.t + ph + 15);
+  }
+  if (cfg.xLabel) {
+    ctx.textAlign = 'center';
+    ctx.font = '11.5px Segoe UI, sans-serif';
+    ctx.fillText(cfg.xLabel, pad.l + pw / 2, h - 4);
+  }
+
+  cfg.series.forEach(s => {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width || 1.7;
+    ctx.setLineDash(s.dash || []);
+    ctx.beginPath();
+    let started = false;
+    for (let i = i0; i < i1; i++) {
+      const v = s.y[i];
+      if (v === null || v === undefined || !isFinite(v)) { started = false; continue; }
+      const px = sx(xs[i]), py = sy(v);
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (s.points) {
+      ctx.fillStyle = s.color;
+      for (let i = i0; i < i1; i++) {
+        const v = s.y[i];
+        if (v !== null && isFinite(v)) { ctx.beginPath(); ctx.arc(sx(xs[i]), sy(v), 2.5, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+  });
+
+  // Live Oscilloscope Cursor Line
+  if (cfg.maxIndex && i1 <= xs.length) {
+    const cx = sx(xs[i1 - 1]);
+    ctx.strokeStyle = cssVar('--emerald');
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+  }
+
+  const tt = document.getElementById(ttId);
+  cv.onmousemove = e => {
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    if (mx < pad.l || mx > w - pad.r) { tt.style.display = 'none'; return; }
+    const xVal = xmin + ((mx - pad.l) / pw) * (xmax - xmin);
+    let best = 0, bDist = Infinity;
+    for (let i = 0; i < xView.length; i++) {
+      const d = Math.abs(xView[i] - xVal);
+      if (d < bDist) { bDist = d; best = i; }
+    }
+    const gIdx = i0 + best;
+    const lblStr = cfg.xLabels ? cfg.xLabels[gIdx] : xView[best];
+    let html = `<div><b>${lblStr}</b></div>`;
+    cfg.series.forEach(s => {
+      const v = s.y[gIdx];
+      if (v !== null && v !== undefined && isFinite(v)) {
+        html += `<div style="color:${s.color}">${s.name}: ${Number(v).toPrecision(5)}</div>`;
+      }
+    });
+    tt.innerHTML = html;
+    tt.style.display = 'block';
+    tt.style.left = Math.min(w - 210, Math.max(8, mx + 12)) + 'px';
+    tt.style.top = '10px';
+  };
+  cv.onmouseleave = () => { tt.style.display = 'none'; };
+
+  if (cfg.enableZoom) {
+    cv.onwheel = e => {
+      e.preventDefault();
+      const span = i1 - i0;
+      const delta = e.deltaY > 0 ? Math.max(10, Math.floor(span * 0.2)) : -Math.max(10, Math.floor(span * 0.2));
+      const newSpan = Math.max(15, Math.min(xs.length, span + delta));
+      const mid = Math.floor((i0 + i1) / 2);
+      const n0 = Math.max(0, mid - Math.floor(newSpan / 2));
+      const n1 = Math.min(xs.length, n0 + newSpan);
+      ZOOM_RANGE = [n0, n1];
+      renderMainChart();
+    };
+  }
+}
+
+function drawScatterXY(id, ttId, xArr, yArr, xTitle, yTitle) {
+  const p = prepCanvas(id);
+  if (!p || !xArr.length) return;
+  const { ctx, w, h } = p;
+  const pad = { l: 55, r: 16, t: 16, b: 34 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xmin = Math.min(...xArr), xmax = Math.max(...xArr) || (xmin + 1);
+  const ymin = Math.min(...yArr), ymax = Math.max(...yArr) || (ymin + 1);
+  const sx = v => pad.l + ((v - xmin) / ((xmax - xmin) || 1)) * pw;
+  const sy = v => pad.t + ph - ((v - ymin) / ((ymax - ymin) || 1)) * ph;
+  ctx.strokeStyle = cssVar('--border'); ctx.strokeRect(pad.l, pad.t, pw, ph);
+  ctx.fillStyle = cssVar('--accent');
+  for (let i = 0; i < xArr.length; i++) {
+    ctx.beginPath(); ctx.arc(sx(xArr[i]), sy(yArr[i]), 3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = cssVar('--muted'); ctx.font = '11.5px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`${xTitle} vs ${yTitle}`, pad.l + pw / 2, h - 6);
+  document.getElementById(ttId).style.display = 'none';
+}
+
+function drawPcaScatter(id, ttId, legId, pca) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  const pts = pca.points || [];
+  if (!pts.length) return;
+  const pad = { l: 54, r: 18, t: 16, b: 36 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const xs = pts.map(pt => pt.x), ys = pts.map(pt => pt.y);
+  let xmin = Math.min(...xs), xmax = Math.max(...xs);
+  let ymin = Math.min(...ys), ymax = Math.max(...ys);
+  const xpad = (xmax - xmin || 1) * 0.1, ypad = (ymax - ymin || 1) * 0.1;
+  xmin -= xpad; xmax += xpad; ymin -= ypad; ymax += ypad;
+  const sx = v => pad.l + ((v - xmin) / (xmax - xmin || 1)) * pw;
+  const sy = v => pad.t + ph - ((v - ymin) / (ymax - ymin || 1)) * ph;
+
+  ctx.strokeStyle = cssVar('--border');
+  ctx.fillStyle = cssVar('--muted');
+  ctx.font = '11px ui-monospace, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const yy = pad.t + (ph * i) / 4, xx = pad.l + (pw * i) / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText((ymax - (ymax - ymin) * i / 4).toFixed(1), pad.l - 5, yy + 4);
+    ctx.textAlign = 'center'; ctx.fillText((xmin + (xmax - xmin) * i / 4).toFixed(1), xx, pad.t + ph + 14);
+  }
+  ctx.font = '11.5px Segoe UI, sans-serif';
+  ctx.fillText(`PC1 (${pca.explained_pct[0]}%) vs PC2 (${pca.explained_pct[1]}%)`, pad.l + pw / 2, h - 5);
+
+  const classes = [...new Set(pts.map(pt => pt.label))];
+  const pal = ['#38bdf8', '#10b981', '#f59e0b', '#f43f5e', '#a78bfa', '#22d3ee', '#fb923c', '#e879f9', '#84cc16', '#facc15', '#60a5fa', '#34d399', '#f87171', '#c084fc'];
+  const cmap = {};
+  classes.forEach((c, idx) => { cmap[c] = pal[idx % pal.length]; });
+
+  pts.forEach(pt => {
+    ctx.fillStyle = cmap[pt.label];
+    ctx.beginPath();
+    ctx.arc(sx(pt.x), sy(pt.y), 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  document.getElementById(legId).innerHTML = classes.slice(0, 14).map(c =>
+    `<div class="leg-it"><span class="swatch" style="background:${cmap[c]};height:8px;width:8px;border-radius:50%"></span>${c}</div>`
+  ).join('');
+
+  const tt = document.getElementById(ttId);
+  cv.onmousemove = e => {
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best = null, bestD = 16;
+    pts.forEach(pt => {
+      const d = Math.hypot(sx(pt.x) - mx, sy(pt.y) - my);
+      if (d < bestD) { bestD = d; best = pt; }
+    });
+    if (!best) { tt.style.display = 'none'; return; }
+    tt.innerHTML = `<b>${best.name}</b><br/>Kelas: ${best.label}<br/>PC1=${best.x}, PC2=${best.y}`;
+    tt.style.display = 'block';
+    tt.style.left = Math.min(w - 200, Math.max(8, mx + 10)) + 'px';
+    tt.style.top = '10px';
+  };
+  cv.onmouseleave = () => { tt.style.display = 'none'; };
+}
+
+function drawRadarFingerprint(id, ttId, radar) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  const chs = (radar && radar.channels) ? radar.channels : [];
+  if (chs.length < 3) {
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText('Radar membutuhkan minimal 3 kanal sensor aktif.', 20, h / 2);
+    return;
+  }
+  const cx = w / 2, cy = h / 2 + 4, rad = Math.min(w, h) * 0.36;
+  const n = chs.length;
+
+  ctx.strokeStyle = cssVar('--border');
+  for (let lv = 1; lv <= 4; lv++) {
+    const rLv = (rad * lv) / 4;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const ang = -Math.PI / 2 + (2 * Math.PI * (i % n)) / n;
+      const px = cx + rLv * Math.cos(ang), py = cy + rLv * Math.sin(ang);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = cssVar('--muted');
+  ctx.font = '11px ui-monospace, monospace';
+  chs.forEach((cName, i) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    const xEnd = cx + rad * Math.cos(ang), yEnd = cy + rad * Math.sin(ang);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(xEnd, yEnd); ctx.stroke();
+    const lx = cx + (rad + 18) * Math.cos(ang), ly = cy + (rad + 14) * Math.sin(ang);
+    ctx.textAlign = Math.cos(ang) > 0.2 ? 'left' : (Math.cos(ang) < -0.2 ? 'right' : 'center');
+    ctx.fillText(cName.slice(0, 9), lx, ly + 4);
+  });
+
+  const layers = [
+    { arr: radar.baseline_phase, stroke: '#38bdf8', fill: 'rgba(56,189,248,0.14)' },
+    { arr: radar.peak_phase, stroke: '#f59e0b', fill: 'rgba(245,158,11,0.18)' },
+    { arr: radar.tail_phase, stroke: '#10b981', fill: 'rgba(16,185,129,0.14)' },
+  ];
+  layers.forEach(ly => {
+    ctx.beginPath();
+    ly.arr.forEach((v, i) => {
+      const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+      const rv = Math.max(0.04, Math.min(1, v)) * rad;
+      const px = cx + rv * Math.cos(ang), py = cy + rv * Math.sin(ang);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = ly.fill; ctx.fill();
+    ctx.strokeStyle = ly.stroke; ctx.lineWidth = 2; ctx.stroke();
+  });
+  document.getElementById(ttId).style.display = 'none';
+}
+
+function drawCorrMatrix(id, ttId, cm) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  const chs = (cm && cm.channels) ? cm.channels : [];
+  if (chs.length < 2) {
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText('Rekaman ini hanya memiliki 1 kanal.', 20, h / 2);
+    return;
+  }
+  const pad = { l: 68, r: 12, t: 12, b: 56 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const n = chs.length, cw = pw / n, ch = ph / n;
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const val = cm.z[r][c]; // -1..1
+      let col;
+      if (val >= 0) {
+        const t = Math.min(1, val);
+        col = `rgb(${Math.round(20 + t * 36)}, ${Math.round(35 + t * 150)}, ${Math.round(65 + t * 183)})`;
+      } else {
+        const t = Math.min(1, -val);
+        col = `rgb(${Math.round(40 + t * 204)}, ${Math.round(35 + t * 28)}, ${Math.round(55 + t * 39)})`;
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(pad.l + c * cw + 0.5, pad.t + r * ch + 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
+    }
+    if (n <= 16 || r % 2 === 0) {
+      ctx.fillStyle = cssVar('--muted'); ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(chs[r].slice(0, 9), pad.l - 5, pad.t + r * ch + ch * 0.72);
+    }
+  }
+  chs.forEach((nm, c) => {
+    if (n <= 16 || c % 2 === 0) {
+      ctx.save(); ctx.translate(pad.l + c * cw + cw / 2, pad.t + ph + 6); ctx.rotate(-0.6);
+      ctx.fillStyle = cssVar('--muted'); ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right';
+      ctx.fillText(nm.slice(0, 9), 0, 0); ctx.restore();
+    }
+  });
+
+  const tt = document.getElementById(ttId);
+  cv.onmousemove = e => {
+    const r = cv.getBoundingClientRect();
+    const ci = Math.floor((e.clientX - r.left - pad.l) / cw);
+    const ri = Math.floor((e.clientY - r.top - pad.t) / ch);
+    if (ri < 0 || ri >= n || ci < 0 || ci >= n) { tt.style.display = 'none'; return; }
+    tt.innerHTML = `<b>${chs[ri]} &times; ${chs[ci]}</b><br/>Pearson r = ${cm.z[ri][ci]}<br/><span style="color:var(--accent)">Klik untuk muat di Lab</span>`;
+    tt.style.display = 'block';
+    tt.style.left = Math.min(w - 190, Math.max(8, e.clientX - r.left + 10)) + 'px';
+    tt.style.top = '10px';
+  };
+  cv.onmouseleave = () => { tt.style.display = 'none'; };
+  cv.onclick = e => {
+    const r = cv.getBoundingClientRect();
+    const ci = Math.floor((e.clientX - r.left - pad.l) / cw);
+    const ri = Math.floor((e.clientY - r.top - pad.t) / ch);
+    if (ri >= 0 && ri < n && ci >= 0 && ci < n) {
+      document.getElementById('ctlChA').value = chs[ri];
+      document.getElementById('ctlChB').value = chs[ci];
+      switchView('lab');
+      runExplore(1);
+    }
+  };
+}
+
+function drawStftHeatmap(id, ttId, stft) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { ctx, w, h } = p;
+  if (!stft || !stft.z_db || !stft.z_db.length) {
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText('Centang "Hitung Spektrogram STFT 2D" di panel kiri (N >= 32).', 20, h / 2);
+    return;
+  }
+  const pad = { l: 48, r: 14, t: 14, b: 30 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const rows = stft.z_db.length, cols = stft.z_db[0].length;
+  let zmin = Infinity, zmax = -Infinity;
+  stft.z_db.forEach(r => r.forEach(v => { if (v < zmin) zmin = v; if (v > zmax) zmax = v; }));
+  const cw = pw / cols, ch = ph / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const t = Math.max(0, Math.min(1, (stft.z_db[rows - 1 - r][c] - zmin) / ((zmax - zmin) || 1)));
+      ctx.fillStyle = `rgb(${Math.round(15 + t * 235)}, ${Math.round(30 + Math.sin(t * Math.PI) * 180)}, ${Math.round(130 - t * 90)})`;
+      ctx.fillRect(pad.l + c * cw, pad.t + r * ch, Math.ceil(cw), Math.ceil(ch));
+    }
+  }
+  ctx.fillStyle = cssVar('--muted'); ctx.font = '11px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Spektrogram STFT 2D (Waktu ->, Frekuensi ^)', pad.l + pw / 2, h - 6);
+}
+
+function drawBarChart(id, ttId, items, onPick) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  const pad = { l: 50, r: 12, t: 16, b: 58 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const maxV = Math.max(...items.map(i => i.value), 0.001) * 1.15;
+  const bw = pw / Math.max(items.length, 1);
+
+  ctx.strokeStyle = cssVar('--border'); ctx.font = '11px ui-monospace, monospace'; ctx.fillStyle = cssVar('--muted');
+  for (let i = 0; i <= 4; i++) {
+    const yy = pad.t + (ph * i) / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(w - pad.r, yy); ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText((maxV * (1 - i / 4)).toFixed(2), pad.l - 5, yy + 4);
+  }
+  items.forEach((it, idx) => {
+    const bh = (it.value / maxV) * ph;
+    const bx = pad.l + idx * bw + bw * 0.16;
+    const by = pad.t + ph - bh;
+    const bwid = Math.max(4, bw * 0.68);
+    ctx.fillStyle = it.active ? cssVar('--amber') : cssVar('--accent');
+    ctx.fillRect(bx, by, bwid, bh);
+    ctx.save();
+    ctx.translate(bx + bwid / 2, pad.t + ph + 6);
+    ctx.rotate(-0.45);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = cssVar('--muted');
+    ctx.font = '10.5px Segoe UI, sans-serif';
+    ctx.fillText(String(it.label).slice(0, 14), 0, 0);
+    ctx.restore();
+  });
+
+  const tt = document.getElementById(ttId);
+  cv.onmousemove = e => {
+    const r = cv.getBoundingClientRect();
+    const idx = Math.floor((e.clientX - r.left - pad.l) / bw);
+    if (idx < 0 || idx >= items.length) { tt.style.display = 'none'; return; }
+    tt.innerHTML = `<b>${items[idx].label}</b><br/>Nilai: ${items[idx].value}`;
+    tt.style.display = 'block';
+    tt.style.left = Math.min(w - 170, Math.max(8, e.clientX - r.left + 10)) + 'px';
+    tt.style.top = '10px';
+  };
+  cv.onmouseleave = () => { tt.style.display = 'none'; };
+  cv.onclick = e => {
+    if (!onPick) return;
+    const r = cv.getBoundingClientRect();
+    const idx = Math.floor((e.clientX - r.left - pad.l) / bw);
+    if (idx >= 0 && idx < items.length) onPick(items[idx]);
+  };
+}
+
+function drawCalMatrix(id, ttId, cal) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  if (!cal || !cal.day_chem_matrix || !cal.day_chem_matrix.length) {
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText('Matriks Hari x Kimia tersedia khusus untuk dataset Calibration Chemicals.', 20, h / 2);
+    return;
+  }
+  const rows = cal.day_chem_matrix, chems = cal.chemicals;
+  const pad = { l: 74, r: 10, t: 10, b: 54 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const cw = pw / chems.length, ch = ph / rows.length;
+
+  rows.forEach((r, ri) => {
+    chems.forEach((cm, ci) => {
+      const cnt = r[cm] || 0;
+      ctx.fillStyle = cnt === 0 ? cssVar('--surface-2') : (cnt >= 3 ? cssVar('--amber') : cssVar('--accent'));
+      ctx.fillRect(pad.l + ci * cw + 1, pad.t + ri * ch + 1, Math.max(2, cw - 2), Math.max(2, ch - 2));
+    });
+    if (ri % Math.max(1, Math.floor(rows.length / 8)) === 0) {
+      ctx.fillStyle = cssVar('--muted'); ctx.font = '10px monospace'; ctx.textAlign = 'right';
+      ctx.fillText(r.day, pad.l - 4, pad.t + ri * ch + ch * 0.75);
+    }
+  });
+  chems.forEach((cm, ci) => {
+    ctx.save(); ctx.translate(pad.l + ci * cw + cw / 2, pad.t + ph + 6); ctx.rotate(-0.65);
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '10px Segoe UI, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(cm, 0, 0); ctx.restore();
+  });
+
+  const tt = document.getElementById(ttId);
+  cv.onmousemove = e => {
+    const r = cv.getBoundingClientRect();
+    const ci = Math.floor((e.clientX - r.left - pad.l) / cw);
+    const ri = Math.floor((e.clientY - r.top - pad.t) / ch);
+    if (ri < 0 || ri >= rows.length || ci < 0 || ci >= chems.length) { tt.style.display = 'none'; return; }
+    tt.innerHTML = `${rows[ri].day} &bull; ${chems[ci]}<br/>Jumlah file: ${rows[ri][chems[ci]] || 0}`;
+    tt.style.display = 'block';
+    tt.style.left = Math.min(w - 170, Math.max(8, e.clientX - r.left + 10)) + 'px';
+    tt.style.top = '10px';
+  };
+  cv.onmouseleave = () => { tt.style.display = 'none'; };
+  cv.onclick = e => {
+    const r = cv.getBoundingClientRect();
+    const ci = Math.floor((e.clientX - r.left - pad.l) / cw);
+    const ri = Math.floor((e.clientY - r.top - pad.t) / ch);
+    if (ri >= 0 && ri < rows.length && ci >= 0 && ci < chems.length && (rows[ri][chems[ci]] || 0) > 0) {
+      jumpToExplore({ dataset: 'calibration', day: rows[ri].day, chemical: chems[ci] });
+    }
+  };
+}
+
+function drawScatterD1Map(id, ttId, groups) {
+  const p = prepCanvas(id);
+  if (!p) return;
+  const { cv, ctx, w, h } = p;
+  const pad = { l: 48, r: 14, t: 14, b: 34 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const sx = ga => pad.l + (ga / 365) * pw, sy = gb => pad.t + ph - (gb / 365) * ph;
+
+  ctx.strokeStyle = cssVar('--border'); ctx.font = '10.5px monospace'; ctx.fillStyle = cssVar('--muted');
+  for (let v = 0; v <= 350; v += 70) {
+    ctx.beginPath(); ctx.moveTo(sx(v), pad.t); ctx.lineTo(sx(v), pad.t + ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l, sy(v)); ctx.lineTo(pad.l + pw, sy(v)); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(v, sx(v), pad.t + ph + 13);
+    ctx.textAlign = 'right'; ctx.fillText(v, pad.l - 5, sy(v) + 4);
+  }
+  ctx.fillText('Gas A (NH3) vs Gas B (H2)', pad.l + pw / 2, h - 4);
+
+  groups.forEach(g => {
+    const anom = g['Gas A'] === 180 && g['Gas B'] === 2;
+    ctx.fillStyle = anom ? cssVar('--rose') : cssVar('--accent');
+    ctx.beginPath(); ctx.arc(sx(g['Gas A']), sy(g['Gas B']), anom ? 6.5 : 4.2, 0, Math.PI * 2); ctx.fill();
+  });
+
+  const tt = document.getElementById(ttId);
+  cv.onmousemove = e => {
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best = null, bd = 16;
+    groups.forEach(g => {
+      const d = Math.hypot(sx(g['Gas A']) - mx, sy(g['Gas B']) - my);
+      if (d < bd) { bd = d; best = g; }
+    });
+    if (!best) { tt.style.display = 'none'; return; }
+    tt.innerHTML = `<b>Label #${best.Label}</b><br/>NH3=${best['Gas A']}, H2=${best['Gas B']}`;
+    tt.style.display = 'block'; tt.style.left = Math.min(w - 160, mx + 10) + 'px'; tt.style.top = '10px';
+  };
+  cv.onmouseleave = () => { tt.style.display = 'none'; };
+  cv.onclick = e => {
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best = null, bd = 16;
+    groups.forEach(g => {
+      const d = Math.hypot(sx(g['Gas A']) - mx, sy(g['Gas B']) - my);
+      if (d < bd) { bd = d; best = g; }
+    });
+    if (best) jumpToExplore({ dataset: 'nh3h2', record_key: String(best.Label) });
+  };
+}
+
+// ============================================================================
+// SELECTOR SYNC & QUERY BUILDER
+// ============================================================================
+function syncDatasetSelectors(keepRecord = false, resetTime = false) {
+  const dsKey = document.getElementById('ctlDataset').value;
+  const ds = CATALOG.datasets[dsKey];
+  const yrSel = document.getElementById('ctlYear');
+  const moSel = document.getElementById('ctlMonth');
+  const daySel = document.getElementById('ctlDay');
+  const hrSel = document.getElementById('ctlHour');
+  const chmSel = document.getElementById('ctlChemical');
+
+  document.getElementById('grpChem').style.display = dsKey === 'calibration' ? 'flex' : 'none';
+  document.getElementById('grpObjSess').style.display = dsKey === 'fruit' ? 'grid' : 'none';
+  document.getElementById('grpQuality').style.display = dsKey === 'beef' ? 'flex' : 'none';
+
+  const lbls = ds.labels || ['Tahun', 'Bulan', 'Hari / Tanggal', 'Jam / Waktu'];
+  document.getElementById('lblTime1').textContent = lbls[0];
+  document.getElementById('lblTime2').textContent = lbls[1];
+  document.getElementById('lblTime3').textContent = lbls[2];
+  document.getElementById('lblTime4').textContent = lbls[3];
+  document.getElementById('timeCapNote').textContent = ds.time_note || '';
+
+  const prevY = resetTime ? 'all' : (yrSel.value || 'all');
+  const prevM = resetTime ? 'all' : (moSel.value || 'all');
+  const prevD = resetTime ? 'all' : (daySel.value || 'all');
+  const prevH = resetTime ? 'all' : (hrSel.value || 'all');
+
+  const renderObjOpts = arr => (arr || []).map(o =>
+    typeof o === 'object' ? `<option value="${o.v}">${o.t}</option>` : `<option value="${o}">${o}</option>`
+  ).join('');
+
+  if (ds.has_calendar) {
+    const MONTH_NAMES = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'Mei','06':'Jun','07':'Jul','08':'Agu','09':'Sep','10':'Okt','11':'Nov','12':'Des'};
+    yrSel.innerHTML = `<option value="all">Semua Tahun (${(ds.years||[]).length})</option>` +
+      (ds.years || []).map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
+    if ([...yrSel.options].some(o => o.value === prevY)) yrSel.value = prevY;
+    const selY = yrSel.value;
+
+    const availM = (ds.months || []).filter(m => selY === 'all' || m.startsWith(selY));
+    moSel.innerHTML = `<option value="all">Semua Bulan (${availM.length})</option>` +
+      availM.map(m => {
+        const mm = m.split('-')[1] || '';
+        return `<option value="${m}">${m} (${MONTH_NAMES[mm] || mm})</option>`;
+      }).join('');
+    if ([...moSel.options].some(o => o.value === prevM)) moSel.value = prevM;
+    const selM = moSel.value;
+
+    const availD = (ds.days || []).filter(d => (selY === 'all' || d.startsWith(selY)) && (selM === 'all' || d.startsWith(selM)));
+    daySel.innerHTML = `<option value="all">Semua Tanggal (${availD.length})</option>` +
+      availD.map(d => `<option value="${d}">${d}</option>`).join('');
+    if ([...daySel.options].some(o => o.value === prevD)) daySel.value = prevD;
+    const selD = daySel.value;
+
+    // Cascade available hours from matching records
+    let availH = ds.hours || [];
+    if (dsKey === 'calibration') {
+      const chemV = chmSel.value || 'all';
+      const subRecs = (ds.records || []).filter(r =>
+        r.key !== '__ALL_TIMELINE__' &&
+        (selY === 'all' || r.year === selY) &&
+        (selM === 'all' || r.month === selM) &&
+        (selD === 'all' || r.day === selD) &&
+        (chemV === 'all' || r.chemical === chemV)
+      );
+      const hSet = [...new Set(subRecs.map(r => r.hour).filter(h => h && h !== '00' && h !== 'all'))].sort();
+      if (hSet.length) availH = hSet;
+    } else if (dsKey === 'fruit') {
+      const subRecs = (ds.records || []).filter(r =>
+        (selY === 'all' || (r.years || []).includes(selY)) &&
+        (selM === 'all' || (r.months || []).includes(selM)) &&
+        (selD === 'all' || (r.days || []).includes(selD))
+      );
+      const hSet = [...new Set(subRecs.flatMap(r => r.hours || []))].sort();
+      if (hSet.length) availH = hSet;
+    }
+    hrSel.innerHTML = `<option value="all">Semua Jam (${availH.length})</option>` +
+      availH.map(h => `<option value="${h}">Jam ${String(h).padStart(2,'0')}:00</option>`).join('');
+    if ([...hrSel.options].some(o => o.value === prevH)) hrSel.value = prevH;
+  } else {
+    yrSel.innerHTML = renderObjOpts(ds.years);
+    if ([...yrSel.options].some(o => o.value === prevY)) yrSel.value = prevY;
+    moSel.innerHTML = renderObjOpts(ds.months);
+    if ([...moSel.options].some(o => o.value === prevM)) moSel.value = prevM;
+    daySel.innerHTML = renderObjOpts(ds.days);
+    if ([...daySel.options].some(o => o.value === prevD)) daySel.value = prevD;
+    hrSel.innerHTML = renderObjOpts(ds.hours);
+    if ([...hrSel.options].some(o => o.value === prevH)) hrSel.value = prevH;
+  }
+
+  if (dsKey === 'calibration') {
+    const prevC = chmSel.value;
+    chmSel.innerHTML = '<option value="all">Semua 14 Bahan Kimia</option>' + (ds.chemicals || []).map(c => `<option value="${c}">${c}</option>`).join('');
+    if ([...chmSel.options].some(o => o.value === prevC)) chmSel.value = prevC;
+  }
+
+  filterRecordList(keepRecord);
+
+  const chList = ds.channels || [];
+  if (chList.length) {
+    const prevA = document.getElementById('ctlChA').value;
+    const prevB = document.getElementById('ctlChB').value;
+    document.getElementById('ctlChA').innerHTML = chList.map(c => `<option value="${c}">${c}</option>`).join('');
+    document.getElementById('ctlChB').innerHTML = chList.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (chList.includes(prevA)) document.getElementById('ctlChA').value = prevA;
+    if (chList.includes(prevB)) document.getElementById('ctlChB').value = prevB;
+    else if (chList.length > 1) document.getElementById('ctlChB').selectedIndex = 1;
+  }
+}
+
+function filterRecordList(keepRecord = false) {
+  const dsKey = document.getElementById('ctlDataset').value;
+  const ds = CATALOG.datasets[dsKey];
+  const q = document.getElementById('ctlRecFilter').value.trim().toLowerCase();
+  const y = document.getElementById('ctlYear').value;
+  const m = document.getElementById('ctlMonth').value;
+  const d = document.getElementById('ctlDay').value;
+  const h = document.getElementById('ctlHour').value;
+  const chem = document.getElementById('ctlChemical').value;
+
+  const recs = (ds.records || []).filter(r => {
+    if (r.key === '__ALL_TIMELINE__') return true;
+    if (q && !r.label.toLowerCase().includes(q) && !r.key.toLowerCase().includes(q)) return false;
+    if (dsKey === 'calibration') {
+      if (y !== 'all' && r.year !== y) return false;
+      if (m !== 'all' && r.month !== m) return false;
+      if (d !== 'all' && r.day !== d) return false;
+      if (h !== 'all' && r.hour !== String(h).padStart(2, '0')) return false;
+      if (chem !== 'all' && r.chemical !== chem) return false;
+    } else if (dsKey === 'fruit') {
+      if (y !== 'all' && !(r.years || []).includes(y)) return false;
+      if (m !== 'all' && !(r.months || []).includes(m)) return false;
+      if (d !== 'all' && !(r.days || []).includes(d)) return false;
+      if (h !== 'all' && !(r.hours || []).includes(String(h).padStart(2, '0'))) return false;
+    } else if (dsKey === 'nh3h2') {
+      const ga = Number(r.ga || 0), gb = Number(r.gb || 0), tot = ga + gb;
+      if (y === 'pure_nh3' && gb !== 0) return false;
+      if (y === 'pure_h2' && ga !== 0) return false;
+      if (y === 'bal' && Math.abs(ga - gb) > 1e-6) return false;
+      if (y === 'anom' && !(ga === 180 && gb === 2)) return false;
+      if (m === 'low' && tot > 76) return false;
+      if (m === 'mid' && (tot < 140 || tot > 210)) return false;
+      if (m === 'high' && tot < 290) return false;
+    } else if (dsKey === 'pork' || dsKey === 'explosives') {
+      if (y !== 'all' && r.cls && r.cls !== y) return false;
+    } else if (dsKey === 'staircase_ob') {
+      if (y !== 'all' && r.odor && r.odor !== y) return false;
+    }
+    return true;
+  });
+
+  const recSel = document.getElementById('ctlRecord');
+  const prevR = recSel.value;
+  document.getElementById('recCountBadge').textContent = `(${recs.length})`;
+  recSel.innerHTML = recs.slice(0, 700).map(r => `<option value="${r.key}">${r.label}</option>`).join('');
+  if (keepRecord && recs.some(r => r.key === prevR)) recSel.value = prevR;
+  else if (dsKey === 'calibration' && recs.length > 1 && prevR !== '__ALL_TIMELINE__') {
+    if (recs.some(r => r.key === prevR)) recSel.value = prevR;
+    else recSel.selectedIndex = 1;
+  }
+}
+
+function buildExploreQuery(page = 1) {
+  return new URLSearchParams({
+    dataset: document.getElementById('ctlDataset').value,
+    record_key: document.getElementById('ctlRecord').value || '',
+    year: document.getElementById('ctlYear').value,
+    month: document.getElementById('ctlMonth').value,
+    day: document.getElementById('ctlDay').value,
+    hour: document.getElementById('ctlHour').value,
+    chemical: document.getElementById('ctlChemical').value,
+    object_id: document.getElementById('ctlObject').value || '',
+    session: document.getElementById('ctlSession').value || 'all',
+    quality_label: document.getElementById('ctlQuality').value || 'all',
+    time_agg: document.getElementById('ctlAgg').value,
+    start_idx: document.getElementById('ctlStartIdx').value || 0,
+    end_idx: document.getElementById('ctlEndIdx').value || -1,
+    ch_a: document.getElementById('ctlChA').value || '',
+    ch_b: document.getElementById('ctlChB').value || '',
+    baseline: document.getElementById('ctlBase').value,
+    detrend: document.getElementById('ctlDetrend').value,
+    filter: document.getElementById('ctlFilter').value,
+    M: document.getElementById('ctlM').value,
+    order: document.getElementById('ctlOrder').value,
+    cutoff: document.getElementById('ctlCutoff').value,
+    filter_b: document.getElementById('ctlFilterB').value,
+    M_b: document.getElementById('ctlMB').value,
+    causal: document.getElementById('ctlCausal').value,
+    spec_method: document.getElementById('ctlSpecMethod').value,
+    window: document.getElementById('ctlWindow').value,
+    band_low: document.getElementById('ctlBandLow').value,
+    band_high: document.getElementById('ctlBandHigh').value,
+    include_stft: document.getElementById('ctlStft').checked ? '1' : '0',
+    include_leak: document.getElementById('ctlLeak').checked ? '1' : '0',
+    page: String(page),
+    page_size: '25',
+  });
+}
+
+async function runExplore(page = 1) {
+  CURRENT_PAGE = page;
+  ZOOM_RANGE = null;
+  resetOscStream(false);
+  const qs = buildExploreQuery(page);
+  const dsKey = document.getElementById('ctlDataset').value;
+  const presetId = document.getElementById('presetSelect').value;
+
+  EXPLORE = await apiGet('/api/explore?' + qs.toString(), snap => {
+    const pData = snap.presets_data || {};
+    const reqRec = qs.get('record_key');
+    let base = null;
+    if (dsKey === 'calibration' && reqRec === '__ALL_TIMELINE__' && pData.cal_timeline) {
+      base = pData.cal_timeline;
+    } else if (presetId && pData[presetId] && pData[presetId].dataset === dsKey) {
+      base = pData[presetId];
+    } else {
+      const list = Object.values(pData);
+      base = list.find(x => x.dataset === dsKey && (!reqRec || x.selectors.record_key === reqRec))
+        || list.find(x => x.dataset === dsKey)
+        || list[0];
+    }
+    return recomputeStaticExplore(base, qs);
+  });
+
+  const sel = EXPLORE.selectors;
+  if (sel.channels && sel.channels.length) {
+    document.getElementById('ctlChA').innerHTML = sel.channels.map(c => `<option value="${c}" ${c===sel.ch_a?'selected':''}>${c}</option>`).join('');
+    document.getElementById('ctlChB').innerHTML = sel.channels.map(c => `<option value="${c}" ${c===sel.ch_b?'selected':''}>${c}</option>`).join('');
+  }
+  if (EXPLORE.dataset === 'fruit') {
+    const objSel = document.getElementById('ctlObject'), prevO = objSel.value;
+    objSel.innerHTML = (sel.available_objects || []).map(o => `<option value="${o}">${o}</option>`).join('');
+    if ([...objSel.options].some(o => o.value === prevO)) objSel.value = prevO;
+    const sesSel = document.getElementById('ctlSession'), prevS = sesSel.value;
+    sesSel.innerHTML = '<option value="all">Semua Sesi</option>' + (sel.available_sessions || []).map(s => `<option value="${s}">Sesi ${s}</option>`).join('');
+    if ([...sesSel.options].some(o => o.value === prevS)) sesSel.value = prevS;
+  }
+  if (CATALOG.datasets[EXPLORE.dataset].has_calendar && sel.available_hours && sel.available_hours.length) {
+    const hrSel = document.getElementById('ctlHour'), prevH = hrSel.value;
+    hrSel.innerHTML = `<option value="all">Semua Jam (${sel.available_hours.length})</option>` +
+      sel.available_hours.map(h => `<option value="${String(h).padStart(2,'0')}">Jam ${String(h).padStart(2,'0')}:00</option>`).join('');
+    if ([...hrSel.options].some(o => o.value === prevH)) hrSel.value = prevH;
+  }
+
+  const curV = document.querySelector('#viewBar button.active').dataset.view;
+  renderLabView();
+  renderTableView();
+  if (curV === 'chemo') renderChemoView();
+  if (curV === 'esp32') renderEsp32View();
+}
+
+// ============================================================================
+// CLIENT-SIDE LIVE DSP & HIL ENGINE (UNTUK GITHUB PAGES / MODE STATIS)
+// ============================================================================
+function jsApplyBaseline(arr, mode) {
+  if (!arr.length || mode === 'none') return arr.slice();
+  const kBase = Math.min(10, arr.length);
+  const y0 = arr.slice(0, kBase).reduce((a, b) => a + b, 0) / kBase;
+  if (mode === 'diff') return arr.map(v => v - y0);
+  if (mode === 'rel') { const d = Math.abs(y0) > 1e-12 ? y0 : 1; return arr.map(v => (v - y0) / d); }
+  if (mode === 'zscore') {
+    const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+    const s = Math.sqrt(arr.reduce((a, b) => a + (b - m) ** 2, 0) / arr.length) || 1;
+    return arr.map(v => (v - m) / s);
+  }
+  const mn = Math.min(...arr), mx = Math.max(...arr), sp = (mx - mn) || 1;
+  return arr.map(v => (v - mn) / sp);
+}
+
+function jsApplyDetrend(arr, mode) {
+  const n = arr.length;
+  if (n < 2 || mode === 'none') return arr.slice();
+  const m = arr.reduce((a, b) => a + b, 0) / n;
+  if (mode === 'mean') return arr.map(v => v - m);
+  let sx = 0, sxx = 0, sxy = 0, sy = 0;
+  for (let i = 0; i < n; i++) { sx += i; sxx += i * i; sxy += i * arr[i]; sy += arr[i]; }
+  const slp = (n * sxy - sx * sy) / ((n * sxx - sx * sx) || 1);
+  const icp = (sy - slp * sx) / n;
+  return arr.map((v, i) => v - (slp * i + icp));
+}
+
+function jsMedian(vals) {
+  const s = vals.slice().sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m]);
+}
+
+function jsBiquadLowpass(arr, wn, qVal, causal) {
+  const n = arr.length;
+  if (n < 4) return arr.slice();
+  const w0 = Math.max(0.03, Math.min(3.05, wn * Math.PI));
+  const cosW = Math.cos(w0), alpha = Math.sin(w0) / (2 * qVal);
+  const a0 = 1 + alpha;
+  const b0 = ((1 - cosW) / 2) / a0, b1 = (1 - cosW) / a0, b2 = b0;
+  const a1 = (-2 * cosW) / a0, a2 = (1 - alpha) / a0;
+  const runPass = inp => {
+    const out = new Array(n).fill(inp[0]);
+    for (let i = 0; i < n; i++) {
+      const x0 = inp[i], x1 = i >= 1 ? inp[i - 1] : inp[0], x2 = i >= 2 ? inp[i - 2] : inp[0];
+      const y1 = i >= 1 ? out[i - 1] : inp[0], y2 = i >= 2 ? out[i - 2] : inp[0];
+      out[i] = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    }
+    return out;
+  };
+  const fwd = runPass(arr);
+  return causal ? fwd : runPass(fwd.slice().reverse()).reverse();
+}
+
+function jsFilterEngine(arr, eng, M, cutoff, causal) {
+  const n = arr.length;
+  if (!n || eng === 'none' || M <= 1) return { y: arr.slice(), delay: 0 };
+  const k = Math.min(M % 2 === 1 ? M : M + 1, n % 2 === 1 ? n : Math.max(3, n - 1));
+  const half = Math.floor(k / 2);
+  const out = new Array(n);
+
+  if (eng === 'ewma') {
+    const alpha = 2 / (k + 1);
+    let prev = arr[0];
+    for (let i = 0; i < n; i++) { prev = alpha * arr[i] + (1 - alpha) * prev; out[i] = prev; }
+    if (!causal) {
+      let nxt = out[n - 1];
+      for (let i = n - 1; i >= 0; i--) { nxt = alpha * out[i] + (1 - alpha) * nxt; out[i] = nxt; }
+      return { y: out, delay: 0 };
+    }
+    return { y: out, delay: Math.round(((1 - alpha) / Math.max(alpha, 1e-6)) * 100) / 100 };
+  }
+  if (eng === 'butter' || eng === 'bessel') {
+    const q = eng === 'bessel' ? 0.577 : 0.707;
+    return { y: jsBiquadLowpass(arr, cutoff, q, causal), delay: causal ? Math.round(0.45 / Math.max(cutoff, 0.04) * 10) / 10 : 0 };
+  }
+  if (eng === 'notch') {
+    const w0 = Math.max(0.05, Math.min(3.0, cutoff * Math.PI)), qN = Math.max(2, k / 3);
+    const cosW = Math.cos(w0), alpha = Math.sin(w0) / (2 * qN), a0 = 1 + alpha;
+    const b0 = 1 / a0, b1 = (-2 * cosW) / a0, b2 = 1 / a0, a1 = b1, a2 = (1 - alpha) / a0;
+    const runN = inp => {
+      const o = new Array(n).fill(inp[0]);
+      for (let i = 2; i < n; i++) o[i] = b0 * inp[i] + b1 * inp[i - 1] + b2 * inp[i - 2] - a1 * o[i - 1] - a2 * o[i - 2];
+      return o;
+    };
+    const f = runN(arr);
+    return { y: causal ? f : runN(f.slice().reverse()).reverse(), delay: causal ? 1 : 0 };
+  }
+  if (causal && (eng === 'ma' || eng === 'gaussian')) {
+    for (let i = 0; i < n; i++) {
+      const win = arr.slice(Math.max(0, i - k + 1), i + 1);
+      out[i] = win.reduce((a, b) => a + b, 0) / win.length;
+    }
+    return { y: out, delay: half };
+  }
+  for (let i = 0; i < n; i++) {
+    const i0 = Math.max(0, i - half), i1 = Math.min(n - 1, i + half);
+    const win = arr.slice(i0, i1 + 1);
+    if (eng === 'ma') out[i] = win.reduce((a, b) => a + b, 0) / win.length;
+    else if (eng === 'gaussian') {
+      const sig = Math.max(0.6, k / 5);
+      let ws = 0, wsum = 0;
+      for (let j = i0; j <= i1; j++) { const w = Math.exp(-0.5 * ((j - i) / sig) ** 2); ws += w * arr[j]; wsum += w; }
+      out[i] = ws / (wsum || 1);
+    } else if (eng === 'savgol') {
+      let ws = 0, wsum = 0;
+      for (let j = i0; j <= i1; j++) { const u = (j - i) / Math.max(half + 0.5, 1), w = Math.max(0.05, 1 - 0.85 * u * u); ws += w * arr[j]; wsum += w; }
+      out[i] = ws / (wsum || 1);
+    } else if (eng === 'median') out[i] = jsMedian(win);
+    else if (eng === 'hampel') {
+      const med = jsMedian(win), mad = 1.4826 * jsMedian(win.map(v => Math.abs(v - med)));
+      out[i] = (mad > 1e-12 && Math.abs(arr[i] - med) > 3 * mad) ? med : arr[i];
+    } else out[i] = arr[i];
+  }
+  return { y: out, delay: 0 };
+}
+
+function jsRoughness(arr) {
+  if (arr.length < 3) return 0;
+  let s = 0;
+  for (let i = 1; i < arr.length; i++) s += (arr[i] - arr[i - 1]) ** 2;
+  return Math.sqrt(s / (arr.length - 1));
+}
+
+function jsPearson(a, b) {
+  const n = Math.min(a.length, b.length);
+  if (n < 3) return 1;
+  const ma = a.slice(0, n).reduce((p, q) => p + q, 0) / n, mb = b.slice(0, n).reduce((p, q) => p + q, 0) / n;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; num += x * y; da += x * x; db += y * y; }
+  return num / (Math.sqrt(da * db) || 1);
+}
+
+function jsComputeSpectrum(arr, fs, winName, method) {
+  let sig = jsApplyDetrend(arr, 'linear');
+  if (sig.length > 256) {
+    const step = (sig.length - 1) / 255;
+    sig = Array.from({ length: 256 }, (_, i) => sig[Math.round(i * step)]);
+  }
+  const n = sig.length;
+  if (n < 6) return { freqs: [0], vals: [0] };
+  const w = Array.from({ length: n }, (_, i) => {
+    const r = i / n;
+    if (winName === 'rect') return 1;
+    if (winName === 'hamming') return 0.54 - 0.46 * Math.cos(2 * Math.PI * r);
+    if (winName === 'blackman') return 0.42 - 0.5 * Math.cos(2 * Math.PI * r) + 0.08 * Math.cos(4 * Math.PI * r);
+    return 0.5 * (1 - Math.cos(2 * Math.PI * r));
+  });
+  const wSum = w.reduce((a, b) => a + b, 0) || 1, wSq = w.reduce((a, b) => a + b * b, 0) || 1;
+  const kMax = Math.floor(n / 2), freqs = [], vals = [];
+  for (let k = 0; k <= kMax; k++) {
+    let re = 0, im = 0;
+    for (let t = 0; t < n; t++) {
+      const ang = (2 * Math.PI * k * t) / n, xw = sig[t] * w[t];
+      re += xw * Math.cos(ang); im -= xw * Math.sin(ang);
+    }
+    const mag2 = re * re + im * im;
+    const scale = (k === 0 || (n % 2 === 0 && k === kMax)) ? 1 : 2;
+    freqs.push(Number(((k * fs) / n).toFixed(5)));
+    vals.push(method === 'rfft' ? (Math.sqrt(mag2) * scale) / wSum : (mag2 * scale) / (Math.max(fs, 1e-6) * wSq));
+  }
+  return { freqs, vals };
+}
+
+function recomputeStaticExplore(base, qs) {
+  if (!base || !base.signal_chart) return base;
+  const ds = base.dataset;
+  const reqBase = qs.get('baseline') || 'none';
+  const reqDet = qs.get('detrend') || 'none';
+  const reqFilt = qs.get('filter') || 'ma';
+  const reqM = parseInt(qs.get('M') || '21', 10);
+  const reqCut = parseFloat(qs.get('cutoff') || '0.16');
+  const reqFiltB = qs.get('filter_b') || 'off';
+  const reqMB = parseInt(qs.get('M_b') || '21', 10);
+  const reqCausal = parseInt(qs.get('causal') || '2', 10);
+  const reqSpec = qs.get('spec_method') || 'periodogram';
+  const reqWin = qs.get('window') || 'hann';
+  const reqBL = parseFloat(qs.get('band_low') || '0.1');
+  const reqBH = parseFloat(qs.get('band_high') || '0.5');
+  const reqS = parseInt(qs.get('start_idx') || '0', 10);
+  const reqE = parseInt(qs.get('end_idx') || '-1', 10);
+  const reqDay = qs.get('day') || 'all';
+  const reqHour = qs.get('hour') || 'all';
+  const reqMonth = qs.get('month') || 'all';
+  const reqYear = qs.get('year') || 'all';
+
+  const sc0 = base.signal_chart;
+  const hasRawOrig = Array.isArray(base._raw_unscaled) && base._raw_unscaled.length === sc0.raw.length;
+  const rawBaseArr = hasRawOrig ? base._raw_unscaled : sc0.raw;
+  const chbSrc = (base.combo_chart && Array.isArray(base.combo_chart.avg) && base.combo_chart.avg.length === sc0.raw.length)
+    ? base.combo_chart.avg.map((a, i) => a - 0.5 * base.combo_chart.diff[i])
+    : sc0.raw.slice();
+
+  const nFull = sc0.x.length;
+  let lo = 0, hi = nFull;
+  // Adaptive time sub-slicing matching server logic
+  if (reqDay && ['q1', 'q2', 'q3', 'q4'].includes(reqDay)) {
+    const qi = parseInt(reqDay[1], 10) - 1, qLen = Math.max(4, Math.floor(nFull / 4));
+    lo = qi * qLen; hi = qi === 3 ? nFull : (qi + 1) * qLen;
+  } else if (reqHour && /^b[0-4]$/.test(reqHour)) {
+    const bi = parseInt(reqHour[1], 10), step = Math.max(4, Math.floor(nFull / 5));
+    lo = bi * step; hi = bi === 4 ? nFull : (bi + 1) * step;
+  } else if (reqDay === 'Day 1 (0-24h)') {
+    hi = Math.max(6, Math.round(nFull * (24 / 37)));
+  } else if (reqDay === 'Day 2 (24-37h)') {
+    lo = Math.max(0, Math.round(nFull * (24 / 37)));
+  } else if (reqYear && ['f1', 'f2', 'f3'].includes(reqYear)) {
+    const fi = parseInt(reqYear[1], 10) - 1;
+    lo = Math.round((fi * nFull) / 3); hi = Math.round(((fi + 1) * nFull) / 3);
+  } else if (reqMonth && /^s[0-5]$/.test(reqMonth)) {
+    const si = parseInt(reqMonth[1], 10);
+    lo = Math.round((si * nFull) / 6); hi = Math.round(((si + 1) * nFull) / 6);
+  } else if (reqDay === 's1') {
+    hi = Math.max(4, Math.floor(nFull / 2));
+  } else if (reqDay === 's2') {
+    lo = Math.floor(nFull / 2);
+  } else if (reqMonth === 'vlow') { hi = Math.max(3, Math.floor(nFull / 3)); }
+  else if (reqMonth === 'vmid') { lo = Math.floor(nFull / 3); hi = Math.floor((2 * nFull) / 3); }
+  else if (reqMonth === 'vhigh') { lo = Math.floor((2 * nFull) / 3); }
+  else if (reqHour === 'pk' && nFull >= 10) { lo = Math.floor(nFull * 0.2); hi = Math.ceil(nFull * 0.8); }
+
+  if (reqE > 0 || reqS > 0) {
+    const span = hi - lo;
+    const uLo = Math.max(0, Math.min(span - 4, reqS));
+    const uHi = (reqE < 0 || reqE > span || reqE <= uLo) ? span : reqE;
+    hi = lo + uHi; lo = lo + uLo;
+  }
+  if (hi - lo < 4) { lo = 0; hi = nFull; }
+
+  const isUntouched = (lo === 0 && hi === nFull && !hasRawOrig && reqDet === 'none' && reqFiltB === 'off' && reqSpec === base.spectrum_chart?.spec_method);
+  const xs = sc0.x.slice(lo, hi);
+  const xLbls = sc0.x_labels.slice(lo, hi);
+  const xaProc = jsApplyDetrend(jsApplyBaseline(rawBaseArr.slice(lo, hi), hasRawOrig || lo > 0 || hi < nFull ? reqBase : (reqBase === 'none' ? 'none' : reqBase)), reqDet);
+  const xbProc = jsApplyDetrend(jsApplyBaseline(chbSrc.slice(lo, hi), hasRawOrig || lo > 0 || hi < nFull ? reqBase : (reqBase === 'none' ? 'none' : reqBase)), reqDet);
+
+  const mScaled = Math.max(3, Math.min(reqM, xaProc.length % 2 === 1 ? xaProc.length : xaProc.length - 1));
+  const resC = jsFilterEngine(xaProc, reqFilt, mScaled, reqCut, false);
+  const resK = jsFilterEngine(xaProc, reqFilt, mScaled, reqCut, true);
+  const yMain = reqCausal === 1 ? resK.y : resC.y;
+  const yCausal = reqCausal === 2 ? resK.y : null;
+  const resid = xaProc.map((v, i) => v - yMain[i]);
+
+  const rO = jsRoughness(xaProc), rF = jsRoughness(yMain);
+  const rr = rO > 1e-12 ? rF / rO : 1.0;
+  const rms = Math.sqrt(resid.reduce((a, b) => a + b * b, 0) / resid.length);
+  const meanY = yMain.reduce((a, b) => a + b, 0) / yMain.length;
+  const stdY = Math.sqrt(yMain.reduce((a, b) => a + (b - meanY) ** 2, 0) / yMain.length);
+
+  const fsVal = base.audit?.fs || 1.0;
+  const spO = jsComputeSpectrum(xaProc, fsVal, reqWin, reqSpec);
+  const spF = jsComputeSpectrum(yMain, fsVal, reqWin, reqSpec);
+  let pbO = 1e-12, pbF = 1e-12;
+  spO.freqs.forEach((f, idx) => {
+    if (f >= reqBL && f <= reqBH) {
+      pbO += reqSpec === 'rfft' ? spO.vals[idx] ** 2 : spO.vals[idx];
+      pbF += reqSpec === 'rfft' ? spF.vals[idx] ** 2 : spF.vals[idx];
+    }
+  });
+  const dpb = 10 * Math.log10(Math.max(pbF, 1e-12) / Math.max(pbO, 1e-12));
+
+  let pipeB = null;
+  if (reqFiltB && reqFiltB !== 'off') {
+    const resB = jsFilterEngine(xaProc, reqFiltB, Math.max(3, reqMB), reqCut, reqCausal === 1);
+    const spB = jsComputeSpectrum(resB.y, fsVal, reqWin, reqSpec);
+    let pbB = 1e-12;
+    spO.freqs.forEach((f, idx) => { if (f >= reqBL && f <= reqBH) pbB += reqSpec === 'rfft' ? spB.vals[idx] ** 2 : spB.vals[idx]; });
+    pipeB = {
+      engine: reqFiltB, M: reqMB, y: resB.y, spec: spB.vals,
+      roughness_ratio: Number((rO > 1e-12 ? jsRoughness(resB.y) / rO : 1).toFixed(4)),
+      rms_change: Number(Math.sqrt(xaProc.reduce((a, v, i) => a + (v - resB.y[i]) ** 2, 0) / xaProc.length).toFixed(4)),
+      delta_pb_db: Number((10 * Math.log10(Math.max(pbB, 1e-12) / Math.max(pbO, 1e-12))).toFixed(2)),
+      delay: resB.delay,
+    };
+  }
+
+  const dtEst = xs.length > 1 ? Math.max(1e-4, Math.abs(xs[xs.length - 1] - xs[0]) / (xs.length - 1)) : 1;
+  const dy = yMain.map((v, i) => i === 0 ? (yMain[1] - v) / dtEst : (i === yMain.length - 1 ? (v - yMain[i - 1]) / dtEst : (yMain[i + 1] - yMain[i - 1]) / (2 * dtEst)));
+  const d2y = dy.map((v, i) => i === 0 ? (dy[1] - v) / dtEst : (i === dy.length - 1 ? (v - dy[i - 1]) / dtEst : (dy[i + 1] - dy[i - 1]) / (2 * dtEst)));
+
+  // Live ESP32-S3 Fixed-Point Simulation (12-bit SAR ADC + RingMA + Q15 EWMA)
+  const vMinE = Math.min(...xaProc), vMaxE = Math.max(...xaProc), spE = (vMaxE - vMinE) || 1;
+  const adcU12 = xaProc.map(v => Math.max(0, Math.min(4095, Math.round(((v - vMinE) / spE) * 4095))));
+  const ring = new Array(mScaled).fill(0);
+  let rAcc = 0, rHead = 0, rCnt = 0;
+  const yFixMa = adcU12.map(c => {
+    if (rCnt < mScaled) { rAcc += c; ring[rHead] = c; rCnt++; rHead = (rHead + 1) % mScaled; return vMinE + (Math.floor(rAcc / rCnt) / 4095) * spE; }
+    rAcc += c - ring[rHead]; ring[rHead] = c; rHead = (rHead + 1) % mScaled;
+    return vMinE + (Math.floor(rAcc / mScaled) / 4095) * spE;
+  });
+  const alphaQ15 = Math.max(1, Math.min(32767, Math.round((2 / (mScaled + 1)) * 32768)));
+  const betaQ15 = 32768 - alphaQ15;
+  let yAccQ15 = adcU12[0] << 3;
+  const yFixEwma = adcU12.map(c => {
+    yAccQ15 = (alphaQ15 * (c << 3) + betaQ15 * yAccQ15 + 16384) >> 15;
+    return vMinE + ((yAccQ15 / 8) / 4095) * spE;
+  });
+  const floatRefMa = jsFilterEngine(xaProc, 'ma', mScaled, reqCut, true).y;
+  const rmseHil = Math.sqrt(yFixMa.reduce((a, v, i) => a + (v - floatRefMa[i]) ** 2, 0) / yFixMa.length);
+  const maxErrHil = Math.max(...yFixMa.map((v, i) => Math.abs(v - floatRefMa[i])));
+
+  const out = JSON.parse(JSON.stringify(base));
+  out.kpis = {
+    ...base.kpis,
+    n_samples: xaProc.length,
+    mean: Number(meanY.toFixed(4)),
+    std: Number(stdY.toFixed(4)),
+    min: Number(Math.min(...yMain).toFixed(4)),
+    max: Number(Math.max(...yMain).toFixed(4)),
+    roughness_ratio: Number(rr.toFixed(4)),
+    delay_samples: Number(((reqCausal === 1 || reqCausal === 2) ? resK.delay : resC.delay).toFixed(2)),
+    rms_change: Number(rms.toFixed(4)),
+    delta_pb_db: Number(dpb.toFixed(2)),
+    corr_ab: Number(jsPearson(xaProc, xbProc).toFixed(5)),
+  };
+  out.signal_chart = {
+    ...sc0, x: xs, x_labels: xLbls, raw: xaProc, filtered: yMain, causal: yCausal, residual: resid,
+    bg_labels: sc0.bg_labels ? sc0.bg_labels.slice(lo, hi) : null,
+  };
+  out.spectrum_chart = {
+    ...base.spectrum_chart, freqs: spO.freqs, orig: spO.vals, filt: spF.vals,
+    y_title: reqSpec === 'rfft' ? 'Amplitudo Satu Sisi (Live JS)' : 'PSD Live JS (unit^2/freq)',
+    band_low: reqBL, band_high: reqBH, delta_pb_db: Number(dpb.toFixed(2)),
+  };
+  out.pipeline_b = pipeB;
+  out.kinetics = {
+    ...(base.kinetics || {}),
+    dy_dt: dy, d2y_dt2: d2y,
+    max_ads_rate: Number(Math.max(...dy).toFixed(6)),
+    max_ads_x: xs[dy.indexOf(Math.max(...dy))] ?? 0,
+    max_des_rate: Number(Math.min(...dy).toFixed(6)),
+    max_des_x: xs[dy.indexOf(Math.min(...dy))] ?? 0,
+  };
+  out.esp32_hil = {
+    ...(base.esp32_hil || {}),
+    x: xs, adc_u12: adcU12, y_fixed_ma: yFixMa, y_fixed_ewma: yFixEwma, y_float_ma: floatRefMa,
+    metrics: {
+      ...(base.esp32_hil?.metrics || {}),
+      rmse_fixed_vs_float: Number(rmseHil.toFixed(6)),
+      max_err_fixed_vs_float: Number(maxErrHil.toFixed(6)),
+      alpha_q15: alphaQ15,
+      sram_ring_bytes: mScaled * 2 + 24,
+      sram_lut_bytes: xaProc.length * 2,
+    },
+  };
+  return out;
+}
+
+// ============================================================================
+// LIVE OSCILLOSCOPE STREAMING ENGINE
+// ============================================================================
+function toggleOscStream() {
+  if (!EXPLORE) return;
+  const btn = document.getElementById('btnOscPlay');
+  if (OSC_TIMER) {
+    clearInterval(OSC_TIMER);
+    OSC_TIMER = null;
+    btn.innerHTML = '&#9654; Lanjut Stream';
+    return;
+  }
+  const n = EXPLORE.signal_chart.x.length;
+  if (!OSC_CURSOR || OSC_CURSOR >= n) OSC_CURSOR = Math.min(8, n);
+  btn.innerHTML = '&#9208; Pause Stream';
+  OSC_TIMER = setInterval(() => {
+    const step = parseInt(document.getElementById('oscSpeed').value, 10) || 4;
+    OSC_CURSOR = Math.min(n, OSC_CURSOR + step);
+    const sc = EXPLORE.signal_chart;
+    const kin = EXPLORE.kinetics || {};
+    const idx = OSC_CURSOR - 1;
+    const dyVal = (kin.dy_dt && kin.dy_dt[idx] !== undefined) ? kin.dy_dt[idx] : 0;
+    document.getElementById('oscReadout').textContent =
+      `LIVE [${OSC_CURSOR}/${n}] X=${sc.x[idx]} | Raw=${Number(sc.raw[idx]).toPrecision(5)} | Filt=${Number(sc.filtered[idx]).toPrecision(5)} | dy/dt=${Number(dyVal).toPrecision(4)}`;
+    renderMainChart();
+    renderKineticsChart();
+    if (OSC_CURSOR >= n) {
+      clearInterval(OSC_TIMER);
+      OSC_TIMER = null;
+      btn.innerHTML = '&#9654; Ulangi Stream';
+    }
+  }, 60);
+}
+
+function resetOscStream(redraw = true) {
+  if (OSC_TIMER) { clearInterval(OSC_TIMER); OSC_TIMER = null; }
+  OSC_CURSOR = null;
+  document.getElementById('btnOscPlay').innerHTML = '&#9654; Play Stream';
+  document.getElementById('oscReadout').textContent = 'Mode Statis Penuh | Tekan Play untuk simulasi akuisisi sensor sampel-demi-sampel';
+  if (redraw && EXPLORE) { renderMainChart(); renderKineticsChart(); }
+}
+
+// ============================================================================
+// VIEW 1: SIGNAL LAB RENDERER
+// ============================================================================
+function renderLabView() {
+  if (!EXPLORE) return;
+  const d = EXPLORE, a = d.audit, k = d.kpis, an = d.anomalies || {};
+  const bnr = document.getElementById('auditBanner');
+  bnr.className = 'banner ' + (a.saturations_lt_neg1000 > 0 || !a.hz_valid ? 'warn' : 'ok');
+  bnr.innerHTML = `<div><strong>Audit Slide 156:</strong> ${a.message}</div><div class="mono">Satuan: ${a.freq_unit} | Spike(3.5&sigma;): ${an.spike_count ?? 0} | Drift: ${an.drift_slope_per_unit_x ?? 0}/u | Saturasi(&lt;-1000): ${a.saturations_lt_neg1000}</div>`;
+
+  document.getElementById('labKpis').innerHTML = `
+    <div class="kpi"><div class="kl">Sampel &times; Kanal</div><div class="kv">${k.n_samples.toLocaleString()} &times; ${k.n_channels}</div><div class="ks">${d.selectors.ch_a} vs ${d.selectors.ch_b}</div></div>
+    <div class="kpi"><div class="kl">Mean / Std</div><div class="kv">${k.mean}</div><div class="ks">Std: ${k.std}</div></div>
+    <div class="kpi"><div class="kl">Min / Max</div><div class="kv">${k.min}</div><div class="ks">Max: ${k.max}</div></div>
+    <div class="kpi"><div class="kl">Rasio Roughness</div><div class="kv">${k.roughness_ratio}</div><div class="ks">RMS ubah: ${k.rms_change}</div></div>
+    <div class="kpi"><div class="kl">Delay Kausal</div><div class="kv">${k.delay_samples}</div><div class="ks">sampel (${a.freq_unit==='cycles/min'?'menit':'step'})</div></div>
+    <div class="kpi"><div class="kl">&Delta;P<sub>B</sub> / Korelasi</div><div class="kv">${k.delta_pb_db} dB</div><div class="ks">r(A,B): ${k.corr_ab}</div></div>
+  `;
+
+  const duelBnr = document.getElementById('duelBanner');
+  if (d.pipeline_b) {
+    const pb = d.pipeline_b;
+    duelBnr.style.display = 'flex';
+    duelBnr.innerHTML = `
+      <div><strong>&#9876; Duel Filter A (${document.getElementById('ctlFilter').value.toUpperCase()}, M=${document.getElementById('ctlM').value}) vs Filter B (${pb.engine.toUpperCase()}, M=${pb.M}):</strong></div>
+      <div class="mono">Roughness: A=${k.roughness_ratio} vs B=${pb.roughness_ratio} | RMS: A=${k.rms_change} vs B=${pb.rms_change} | &Delta;P_B: A=${k.delta_pb_db} dB vs B=${pb.delta_pb_db} dB | Delay B=${pb.delay}</div>
+    `;
+  } else {
+    duelBnr.style.display = 'none';
+  }
+
+  document.getElementById('mainChartTitle').textContent = d.title;
+  renderMainChart();
+  renderKineticsChart();
+  renderFilterDiagChart();
+  renderSpectrumChart();
+  renderSecChart();
+
+  document.querySelector('#tblTradeoff tbody').innerHTML = (d.tradeoff || []).map(r => `
+    <tr><td class="mono"><b>M = ${r.M}</b></td><td class="mono">${r.delay}</td><td class="mono">${r.roughness_ratio}</td><td class="mono">${r.rms}</td></tr>
+  `).join('');
+}
+
+function renderMainChart() {
+  if (!EXPLORE) return;
+  const sc = EXPLORE.signal_chart, pal = seriesColors();
+  const series = [
+    { name: 'Raw/Processed', y: sc.raw, color: '#64748b', width: 1.15 },
+    { name: 'Filter A (Main)', y: sc.filtered, color: pal[1], width: 2.2 }
+  ];
+  if (EXPLORE.pipeline_b) {
+    series.push({ name: `Filter B (${EXPLORE.pipeline_b.engine.toUpperCase()})`, y: EXPLORE.pipeline_b.y, color: pal[4], width: 2.0 });
+  }
+  if (sc.causal) series.push({ name: 'Kausal (Delay)', y: sc.causal, color: pal[3], width: 1.5, dash: [4, 3] });
+  if (document.getElementById('ctlMulti').checked && sc.multi) {
+    Object.keys(sc.multi).forEach((cn, idx) => {
+      series.push({ name: cn, y: sc.multi[cn], color: pal[(idx + 2) % pal.length], width: 1.05 });
+    });
+  }
+  drawLineChart('cvMain', 'ttMain', {
+    x: sc.x, xLabels: sc.x_labels, series, bgLabels: sc.bg_labels,
+    xLabel: sc.x_title + ' (Scroll mouse untuk Zoom)', enableZoom: true, zoom: ZOOM_RANGE,
+    maxIndex: OSC_CURSOR
+  });
+  document.getElementById('mainLegend').innerHTML = series.map(s =>
+    `<div class="leg-it"><span class="swatch" style="background:${s.color}"></span>${s.name}</div>`
+  ).join('');
+}
+
+function renderKineticsChart() {
+  if (!EXPLORE) return;
+  const kin = EXPLORE.kinetics;
+  if (!kin || !kin.dy_dt) return;
+  document.getElementById('kinBadge').textContent = `Max Ads: +${kin.max_ads_rate} @${kin.max_ads_x} | Max Des: ${kin.max_des_rate} @${kin.max_des_x}`;
+  drawLineChart('cvKin', 'ttKin', {
+    x: EXPLORE.signal_chart.x,
+    series: [
+      { name: 'dy/dt (Laju)', y: kin.dy_dt, color: cssVar('--amber'), width: 1.8 },
+      { name: 'd2y/dt2 (Percepatan)', y: kin.d2y_dt2, color: cssVar('--violet'), width: 1.3, dash: [3, 3] }
+    ],
+    xLabel: EXPLORE.signal_chart.x_title,
+    maxIndex: OSC_CURSOR
+  });
+}
+
+function renderFilterDiagChart() {
+  if (!EXPLORE || !EXPLORE.filter_response) return;
+  const fr = EXPLORE.filter_response, a = EXPLORE.audit;
+  if (FDIAG_MODE === 'mag') {
+    drawLineChart('cvFreqz', 'ttFreqz', {
+      x: fr.freqs, series: [{ name: '|H(f)| (dB)', y: fr.mag_db, color: cssVar('--emerald'), width: 1.9 }],
+      xLabel: `Frekuensi (${a.freq_unit})`
+    });
+  } else if (FDIAG_MODE === 'phase') {
+    drawLineChart('cvFreqz', 'ttFreqz', {
+      x: fr.freqs, series: [{ name: 'Fasa Terurai (deg)', y: fr.phase_deg || fr.mag_db, color: cssVar('--accent'), width: 1.9 }],
+      xLabel: `Frekuensi (${a.freq_unit})`
+    });
+  } else if (FDIAG_MODE === 'imp') {
+    drawLineChart('cvFreqz', 'ttFreqz', {
+      x: fr.imp_n || [0, 1], series: [{ name: 'Impulse h[n]', y: fr.impulse || [1, 0], color: cssVar('--amber'), width: 1.8, points: true }],
+      xLabel: 'Indeks Sampel n'
+    });
+  } else {
+    drawLineChart('cvFreqz', 'ttFreqz', {
+      x: fr.imp_n || [0, 1], series: [{ name: 'Step Response s[n]', y: fr.step || [1, 1], color: cssVar('--violet'), width: 1.9, points: true }],
+      xLabel: 'Indeks Sampel n'
+    });
+  }
+}
+
+function renderSpectrumChart() {
+  if (!EXPLORE) return;
+  const sp = EXPLORE.spectrum_chart, pal = seriesColors();
+  const isLog = document.getElementById('ctlSpecLog').checked;
+  document.getElementById('specTitle').innerHTML = `Spektrum (${sp.y_title}) &bull; &Delta;P<sub>B</sub> = ${sp.delta_pb_db} dB`;
+  const series = [
+    { name: 'Original', y: sp.orig, color: pal[0], width: 1.45 },
+    { name: 'Filter A', y: sp.filt, color: pal[1], width: 1.85 }
+  ];
+  if (EXPLORE.pipeline_b && EXPLORE.pipeline_b.spec && EXPLORE.pipeline_b.spec.length === sp.freqs.length) {
+    series.push({ name: `Filter B (${EXPLORE.pipeline_b.engine.toUpperCase()})`, y: EXPLORE.pipeline_b.spec, color: pal[4], width: 1.7 });
+  }
+  drawLineChart('cvSpec', 'ttSpec', {
+    x: sp.freqs, series, logY: isLog, band: [sp.band_low, sp.band_high], xLabel: sp.x_title
+  });
+  document.getElementById('specLegend').innerHTML = series.map(s =>
+    `<div class="leg-it"><span class="swatch" style="background:${s.color}"></span>${s.name}</div>`
+  ).join('') + `<div class="leg-it"><span class="swatch" style="background:rgba(245,158,11,0.45);height:8px"></span>Pita [${sp.band_low}..${sp.band_high}]</div>`;
+}
+
+function renderSecChart() {
+  if (!EXPLORE) return;
+  const pal = seriesColors(), d = EXPLORE;
+  const leg = document.getElementById('secLegend');
+  leg.innerHTML = '';
+  if (SEC_MODE === 'combo') {
+    drawLineChart('cvSec', 'ttSec', {
+      x: d.combo_chart.x,
+      series: [
+        { name: '(A + B)/2', y: d.combo_chart.avg, color: pal[0], width: 1.6 },
+        { name: 'A - B', y: d.combo_chart.diff, color: pal[1], width: 1.6 }
+      ],
+      xLabel: d.signal_chart.x_title
+    });
+    leg.innerHTML = `<div class="leg-it"><span class="swatch" style="background:${pal[0]}"></span>(A+B)/2</div><div class="leg-it"><span class="swatch" style="background:${pal[1]}"></span>A-B</div>`;
+  } else if (SEC_MODE === 'residual') {
+    drawLineChart('cvSec', 'ttSec', {
+      x: d.signal_chart.x,
+      series: [{ name: 'Residu (Orig - Filt)', y: d.signal_chart.residual, color: pal[3], width: 1.5 }],
+      xLabel: 'Residu bukan bukti SNR pada data nyata (Slide 82)'
+    });
+  } else if (SEC_MODE === 'scatter') {
+    drawScatterXY('cvSec', 'ttSec', d.combo_chart.scatter_a, d.combo_chart.scatter_b, d.selectors.ch_a, d.selectors.ch_b);
+  } else if (SEC_MODE === 'stft') {
+    drawStftHeatmap('cvSec', 'ttSec', d.combo_chart.stft);
+  } else if (SEC_MODE === 'dt') {
+    if (d.dt_audit && d.dt_audit.length) {
+      drawLineChart('cvSec', 'ttSec', {
+        x: d.dt_audit.map((_, i) => i),
+        series: [{ name: 'dt antar-baris (s)', y: d.dt_audit, color: pal[2], points: true, width: 0.8 }],
+        logY: true, xLabel: 'Sequential row-pair index (D3)'
+      });
+    } else {
+      drawLineChart('cvSec', 'ttSec', { x: [0, 1], series: [{ name: 'N/A', y: [1, 1], color: pal[0] }], xLabel: 'Audit Δt tersedia pada D3 Fruits/Veg' });
+    }
+  } else if (SEC_MODE === 'leak') {
+    if (d.leak_demo) {
+      drawLineChart('cvSec', 'ttSec', {
+        x: d.leak_demo.x,
+        series: [
+          { name: 'Recorded', y: d.leak_demo.recorded, color: pal[0], width: 1.6 },
+          { name: 'Filter Lintas-Grup (SALAH)', y: d.leak_demo.wrong, color: pal[3], width: 1.9, dash: [4, 3] }
+        ],
+        xLabel: `Batas Kondisi @ Indeks ${d.leak_demo.boundary}`
+      });
+    } else {
+      drawLineChart('cvSec', 'ttSec', { x: [0, 1], series: [{ name: 'Centang Demo Kebocoran pada D1', y: [0, 0], color: pal[0] }], xLabel: 'Aktifkan pada D1 NH3-H2' });
+    }
+  }
+}
+
+// ============================================================================
+// VIEW 2: ARRAY E-NOSE, RADAR & PCA CHEMOMETRICS
+// ============================================================================
+async function renderChemoView() {
+  if (!EXPLORE) return;
+  const dsKey = EXPLORE.dataset;
+  const recKey = document.getElementById('ctlRecord').value || '';
+  CHEMO_DATA = await apiGet(`/api/chemometrics?dataset=${dsKey}&record_key=${encodeURIComponent(recKey)}`, snap => (snap.chemometrics || {})[dsKey]);
+
+  if (CHEMO_DATA) {
+    document.getElementById('pcaTitle').textContent = CHEMO_DATA.title || 'Proyeksi 2D PCA';
+    document.getElementById('chemoBanner').innerHTML = `<div><strong>Kemometrika Multivariat:</strong> ${CHEMO_DATA.subtitle || ''}</div><div class="mono">Sampel PCA: ${CHEMO_DATA.n_points} &times; ${CHEMO_DATA.n_features} fitur</div>`;
+    document.getElementById('silBadge').textContent = CHEMO_DATA.silhouette !== null ? `Silhouette: ${CHEMO_DATA.silhouette}` : 'Silhouette: N/A';
+    document.getElementById('pcaVarBadge').textContent = `PC1 ${CHEMO_DATA.explained_pct[0]}% + PC2 ${CHEMO_DATA.explained_pct[1]}% + PC3 ${CHEMO_DATA.explained_pct[2]}%`;
+    drawPcaScatter('cvPca', 'ttPca', 'pcaLegend', CHEMO_DATA);
+    drawBarChart('cvLoadings', 'ttLoadings', (CHEMO_DATA.loadings || []).map((l, i) => ({
+      label: l.channel, value: l.importance, active: i < 3
+    })), it => {
+      document.getElementById('ctlChA').value = it.label;
+      switchView('lab');
+      runExplore(1);
+    });
+  }
+
+  const mc = EXPLORE.multichannel || {};
+  drawRadarFingerprint('cvRadar', 'ttRadar', mc.radar_profile);
+  drawCorrMatrix('cvCorrMat', 'ttCorrMat', mc.corr_matrix);
+
+  const feats = mc.channel_features || [];
+  document.querySelector('#tblFeatures tbody').innerHTML = feats.map(f => `
+    <tr>
+      <td><strong>${f.channel}</strong></td>
+      <td class="mono">${f.y0}</td><td class="mono">${f.peak_max}</td>
+      <td class="mono">${f.delta_r}</td><td class="mono">${f.rel_resp}</td>
+      <td class="mono">${f.auc}</td><td class="mono">${f.max_slope}</td>
+      <td class="mono">${f.roughness}</td><td class="mono">${f.skewness}</td>
+      <td class="mono">${f.kurtosis}</td><td class="mono">${f.crest_factor}</td>
+    </tr>
+  `).join('');
+}
+
+// ============================================================================
+// VIEW 3: CROSS-TIME / BATCH COMPARISON STUDIO
+// ============================================================================
+function syncCompareSelectors() {
+  const dsKey = document.getElementById('cmpDataset').value;
+  const ds = CATALOG.datasets[dsKey];
+  const r1 = document.getElementById('cmpRec1'), r2 = document.getElementById('cmpRec2'), ch = document.getElementById('cmpCh');
+  const recs = (ds.records || []).slice(0, 400);
+  r1.innerHTML = recs.map(r => `<option value="${r.key}">${r.label}</option>`).join('');
+  r2.innerHTML = recs.map(r => `<option value="${r.key}">${r.label}</option>`).join('');
+  if (recs.length > 1) r2.selectedIndex = Math.min(3, recs.length - 1);
+  const chs = ds.channels && ds.channels.length ? ds.channels : ['MQ135'];
+  ch.innerHTML = chs.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+async function loadComparePreset(kind) {
+  LAST_CMP_KIND = kind;
+  if (kind === 'cal_drift') {
+    document.getElementById('cmpDataset').value = 'calibration';
+    syncCompareSelectors();
+    const ensureOpt = (sel, v) => { if (![...sel.options].some(o => o.value === v)) sel.add(new Option(v, v)); sel.value = v; };
+    ensureOpt(document.getElementById('cmpRec1'), '20211210-anqi-100ppm-1.txt');
+    ensureOpt(document.getElementById('cmpRec2'), '20220426-anqi-100ppm-1.txt');
+    document.getElementById('cmpCh').value = 'G01';
+    document.getElementById('cmpBase').value = 'none';
+  } else if (kind === 'beef_cuts') {
+    document.getElementById('cmpDataset').value = 'beef';
+    syncCompareSelectors();
+    document.getElementById('cmpRec1').value = '1.Inside-Outside';
+    document.getElementById('cmpRec2').value = '4.Tenderloin';
+    document.getElementById('cmpCh').value = 'MQ135';
+    document.getElementById('cmpBase').value = 'none';
+  } else if (kind === 'd1_anom') {
+    document.getElementById('cmpDataset').value = 'nh3h2';
+    syncCompareSelectors();
+    document.getElementById('cmpRec1').value = '11';
+    document.getElementById('cmpRec2').value = '16';
+    document.getElementById('cmpCh').value = 'feature 8';
+    document.getElementById('cmpBase').value = 'zscore';
+  } else if (kind === 'fruit_ab') {
+    document.getElementById('cmpDataset').value = 'fruit';
+    syncCompareSelectors();
+    document.getElementById('cmpRec1').value = 'mq135-gas-apple.csv';
+    document.getElementById('cmpRec2').value = 'mq135-gas-banana.csv';
+    document.getElementById('cmpBase').value = 'none';
+  }
+  await runCompare();
+}
+
+async function runCompare() {
+  const qs = new URLSearchParams({
+    dataset: document.getElementById('cmpDataset').value,
+    rec1: document.getElementById('cmpRec1').value,
+    rec2: document.getElementById('cmpRec2').value,
+    ch: document.getElementById('cmpCh').value,
+    baseline: document.getElementById('cmpBase').value,
+    filter: document.getElementById('ctlFilter').value,
+    M: document.getElementById('ctlM').value,
+  });
+  CMP_DATA = await apiGet('/api/compare?' + qs.toString(), snap => {
+    const cmps = snap.compares || {};
+    if (LAST_CMP_KIND && cmps[LAST_CMP_KIND] && cmps[LAST_CMP_KIND].dataset === qs.get('dataset')) {
+      return cmps[LAST_CMP_KIND];
+    }
+    const vals = Object.values(snap.presets_data || {}).filter(x => x && x.dataset === qs.get('dataset'));
+    const p1 = vals[0] || Object.values(snap.presets_data)[0];
+    const p2 = vals[1] || Object.values(snap.presets_data)[1] || p1;
+    const y1 = jsApplyBaseline(p1.signal_chart.filtered, qs.get('baseline') || 'none');
+    const y2 = jsApplyBaseline(p2.signal_chart.filtered, qs.get('baseline') || 'none');
+    const nC = Math.min(y1.length, y2.length, 250);
+    const a1 = Array.from({ length: nC }, (_, i) => y1[Math.round(i * (y1.length - 1) / Math.max(1, nC - 1))]);
+    const a2 = Array.from({ length: nC }, (_, i) => y2[Math.round(i * (y2.length - 1) / Math.max(1, nC - 1))]);
+    const mean1 = a1.reduce((p, q) => p + q, 0) / nC, mean2 = a2.reduce((p, q) => p + q, 0) / nC;
+    const rmsD = Math.sqrt(a1.reduce((p, v, i) => p + (v - a2[i]) ** 2, 0) / nC);
+    return {
+      dataset: qs.get('dataset'),
+      channel: qs.get('ch'),
+      rec1: { title: p1.title, y: a1, spec: p1.spectrum_chart },
+      rec2: { title: p2.title, y: a2, spec: p2.spectrum_chart },
+      progress_pct: Array.from({ length: nC }, (_, i) => Number(((i * 100) / Math.max(1, nC - 1)).toFixed(2))),
+      comparison: {
+        shape_correlation: Number(jsPearson(a1, a2).toFixed(5)),
+        mean_drift_2_minus_1: Number((mean2 - mean1).toFixed(5)),
+        rms_difference: Number(rmsD.toFixed(5)),
+        roughness_delta: Number((p2.kpis.roughness_ratio - p1.kpis.roughness_ratio).toFixed(4)),
+      },
+    };
+  });
+  const c = CMP_DATA.comparison;
+  document.getElementById('cmpKpis').innerHTML = `
+    <div class="kpi"><div class="kl">Korelasi Bentuk r12</div><div class="kv">${c.shape_correlation}</div><div class="ks">Kanal: ${CMP_DATA.channel}</div></div>
+    <div class="kpi"><div class="kl">Pergeseran Drift Mean</div><div class="kv">${c.mean_drift_2_minus_1}</div><div class="ks">Mean(Rec2) - Mean(Rec1)</div></div>
+    <div class="kpi"><div class="kl">Selisih RMS</div><div class="kv">${c.rms_difference}</div><div class="ks">Beda Amplitudo</div></div>
+    <div class="kpi"><div class="kl">&Delta; Roughness Ratio</div><div class="kv">${c.roughness_delta}</div><div class="ks">Rec2 vs Rec1</div></div>
+  `;
+  drawLineChart('cvCmpWave', 'ttCmpWave', {
+    x: CMP_DATA.progress_pct,
+    series: [
+      { name: 'Rec 1: ' + CMP_DATA.rec1.title.slice(0, 34), y: CMP_DATA.rec1.y, color: cssVar('--accent'), width: 2.0 },
+      { name: 'Rec 2: ' + CMP_DATA.rec2.title.slice(0, 34), y: CMP_DATA.rec2.y, color: cssVar('--amber'), width: 2.0 }
+    ],
+    xLabel: 'Progres Rekaman Ternormalisasi (0% – 100%)'
+  });
+  document.getElementById('cmpWaveLeg').innerHTML = `
+    <div class="leg-it"><span class="swatch" style="background:var(--accent)"></span>${CMP_DATA.rec1.title}</div>
+    <div class="leg-it"><span class="swatch" style="background:var(--amber)"></span>${CMP_DATA.rec2.title}</div>
+  `;
+  const nSp = Math.min(CMP_DATA.rec1.spec.freqs.length, CMP_DATA.rec2.spec.freqs.length);
+  drawLineChart('cvCmpSpec', 'ttCmpSpec', {
+    x: CMP_DATA.rec1.spec.freqs.slice(0, nSp),
+    series: [
+      { name: 'PSD Rec 1', y: CMP_DATA.rec1.spec.filt.slice(0, nSp), color: cssVar('--accent'), width: 1.8 },
+      { name: 'PSD Rec 2', y: CMP_DATA.rec2.spec.filt.slice(0, nSp), color: cssVar('--amber'), width: 1.8 }
+    ],
+    logY: true, xLabel: CMP_DATA.rec1.spec.x_title
+  });
+}
+
+// ============================================================================
+// VIEW 4: CALENDAR EXPLORER
+// ============================================================================
+async function renderCalendarView(calDs = 'calibration') {
+  CAL_DATA = await apiGet(`/api/calendar?dataset=${calDs}`, snap => snap.calendars[calDs]);
+  document.getElementById('calTitle').textContent = CAL_DATA.title;
+  drawBarChart('cvCalMonth', 'ttCalMonth', CAL_DATA.by_month.map(m => ({ label: m.label, value: m.count, active: true })));
+  drawCalMatrix('cvCalHeat', 'ttCalHeat', CAL_DATA);
+  renderCalTable();
+}
+
+function renderCalTable() {
+  if (!CAL_DATA) return;
+  const q = document.getElementById('calSearch').value.trim().toLowerCase();
+  const rows = (CAL_DATA.days || []).filter(r =>
+    !q || String(r.day).toLowerCase().includes(q) || String(r.month).toLowerCase().includes(q) || String(r.batch).toLowerCase().includes(q)
+  );
+  document.querySelector('#tblCalDays tbody').innerHTML = rows.map(r => `
+    <tr>
+      <td class="mono">${r.day}</td>
+      <td class="mono">${r.month}</td>
+      <td>${r.year}</td>
+      <td>${r.batch}</td>
+      <td>${r.files}</td>
+      <td>${r.unique_chemicals}</td>
+      <td><button class="btn sm primary" onclick='openFromCal(${JSON.stringify(r)})'>Buka di Lab</button></td>
+    </tr>
+  `).join('');
+}
+
+function openFromCal(row) {
+  if (CAL_DATA.dataset === 'calibration') {
+    jumpToExplore({ dataset: 'calibration', year: row.year, month: row.month, day: row.day, record_key: row.sample_file });
+  } else if (CAL_DATA.dataset === 'fruit') {
+    jumpToExplore({ dataset: 'fruit', year: row.year, month: row.month, day: row.day, record_key: row.sample_file });
+  } else if (CAL_DATA.dataset === 'beef') {
+    jumpToExplore({ dataset: 'beef', record_key: '1.Inside-Outside', hour: String(row.hour_num) });
+  }
+}
+
+// ============================================================================
+// VIEW 5: ESP32-S3 HIL, RUST NO_STD & GNUPLOT STUDIO
+// ============================================================================
+async function renderEsp32View() {
+  if (!EXPLORE) return;
+  const hil = EXPLORE.esp32_hil;
+  if (hil && hil.metrics) {
+    const m = hil.metrics;
+    document.getElementById('hilKpis').innerHTML = `
+      <div class="kpi"><div class="kl">SQNR ADC 12-Bit</div><div class="kv">${m.sqnr_db} dB</div><div class="ks">4096 Level SAR ADC</div></div>
+      <div class="kpi"><div class="kl">RMSE Fixed vs Float64</div><div class="kv">${m.rmse_fixed_vs_float}</div><div class="ks">Max Err: ${m.max_err_fixed_vs_float}</div></div>
+      <div class="kpi"><div class="kl">Jejak Memori SRAM</div><div class="kv">${m.sram_ring_bytes + m.sram_lut_bytes} B</div><div class="ks">${m.sram_pct_of_512kb}% dari 512 KB</div></div>
+      <div class="kpi"><div class="kl">Siklus CPU / Sampel</div><div class="kv">${m.cycles_per_sample} cyc</div><div class="ks">Load @240MHz: ${m.cpu_load_pct_240mhz}%</div></div>
+      <div class="kpi"><div class="kl">Koefisien Q15 EWMA</div><div class="kv">${m.alpha_q15}</div><div class="ks">Skala Fixed 1/32768</div></div>
+    `;
+    drawLineChart('cvHilWave', 'ttHilWave', {
+      x: hil.x,
+      series: [
+        { name: 'Float64 Causal Ref', y: hil.y_float_ma, color: '#94a3b8', width: 2.4 },
+        { name: 'ESP32 12-Bit RingMA', y: hil.y_fixed_ma, color: cssVar('--emerald'), width: 1.7, dash: [4, 2] },
+        { name: 'ESP32 Q15 EWMA', y: hil.y_fixed_ewma, color: cssVar('--amber'), width: 1.7 }
+      ],
+      xLabel: EXPLORE.signal_chart.x_title
+    });
+    drawLineChart('cvHilAdc', 'ttHilAdc', {
+      x: hil.x,
+      series: [{ name: 'ADC 12-bit Code (0..4095)', y: hil.adc_u12, color: cssVar('--accent'), width: 1.4 }],
+      xLabel: 'Kode Integer Register SAR ADC ESP32-S3'
+    });
+  }
+
+  const qs = buildExploreQuery(1).toString();
+  const rustTxt = await apiText('/api/export_rust?' + qs, () => buildOfflineRust());
+  const gpTxt = await apiText('/api/export_gnuplot?' + qs, () => buildOfflineGnuplot());
+  document.getElementById('rustCodeFull').textContent = rustTxt;
+  document.getElementById('gnuplotCodeFull').textContent = gpTxt;
+}
+
+function buildOfflineRust() {
+  if (!EXPLORE) return '';
+  const arr = (EXPLORE.signal_chart.filtered || []).filter(v => v !== null && isFinite(v));
+  const mn = arr.length ? Math.min(...arr) : 0, mx = arr.length ? Math.max(...arr) : 1, sp = (mx - mn) || 1;
+  const q = arr.slice(0, 48).map(v => Math.round(((v - mn) / sp) * 65534 - 32767));
+  return `//! ESP32-S3 #![no_std] Preview (${EXPLORE.title})\npub const LUT_LEN: usize = ${arr.length};\npub const LUT_MIN: f32 = ${mn.toFixed(6)}_f32;\npub const LUT_MAX: f32 = ${mx.toFixed(6)}_f32;\npub static SIGNAL_I16_LUT: [i16; ${q.length}] = [${q.join(', ')}];`;
+}
+
+function buildOfflineGnuplot() {
+  if (!EXPLORE) return '';
+  const sc = EXPLORE.signal_chart;
+  const rows = sc.x.slice(0, 60).map((x, i) => `${x} ${sc.raw[i]} ${sc.filtered[i]}`).join('\n');
+  return `# Gnuplot Preview (${EXPLORE.title})\n$DATA << EOD\n${rows}\nEOD\nplot $DATA u 1:2 w l title 'Raw', $DATA u 1:3 w l lw 2 title 'Filtered'\npause -1`;
+}
+
+// ============================================================================
+// VIEW 6, 7, 8: AUDIT, TABLE, & SYNTHETIC TESTS
+// ============================================================================
+function renderAuditView() {
+  if (!SUMMARY) return;
+  drawScatterD1Map('cvD1Map', 'ttD1Map', SUMMARY.d1_groups);
+  drawBarChart('cvD2Cross', 'ttD2Cross', SUMMARY.d2_cross.map(r => ({ label: r.sheet, value: r.roughness_ratio })), it => {
+    jumpToExplore({ dataset: 'beef', record_key: it.label });
+  });
+
+  const m = SUMMARY.metrics.archive;
+  document.getElementById('shaBadge').textContent = 'SHA-256: ' + m.sha256.slice(0, 16) + '...';
+  document.querySelector('#tblArch8 tbody').innerHTML = m.groups.map(g => `
+    <tr><td><strong>${g.group}</strong></td><td class="mono">${g.files}</td><td class="mono">${(g.bytes/1048576).toFixed(2)} MB</td><td><span class="badge ok">Aktif</span></td></tr>
+  `).join('');
+
+  const q = document.getElementById('d3AuditSearch').value.trim().toLowerCase();
+  const d3Rows = SUMMARY.d3_audit.filter(r => !q || r.commodity.toLowerCase().includes(q) || r.filename.toLowerCase().includes(q) || r.sensor.toLowerCase().includes(q));
+  document.querySelector('#tblD3Audit tbody').innerHTML = d3Rows.map(r => `
+    <tr style="cursor:pointer" onclick="jumpToExplore({dataset:'fruit',record_key:'${r.filename}'})">
+      <td>${r.commodity}</td><td class="mono">${r.filename}</td><td>${r.sensor}</td>
+      <td class="mono">${r.rows}</td><td class="mono">${r.dt_median_s}</td><td class="mono">${r.dt_max_s}</td>
+    </tr>
+  `).join('');
+}
+
+function renderTableView() {
+  if (!EXPLORE) return;
+  const tb = EXPLORE.table;
+  document.querySelector('#tblColStats tbody').innerHTML = tb.col_stats.map(c => `
+    <tr><td><strong>${c.col}</strong></td><td class="mono">${c.mean}</td><td class="mono">${c.std}</td><td class="mono">${c.min}</td><td class="mono">${c.max}</td></tr>
+  `).join('');
+  document.getElementById('tblTotalInfo').textContent = tb.total_rows.toLocaleString();
+  document.getElementById('tblPageInfo').textContent = `Hal ${tb.page} / ${tb.total_pages}`;
+  const cols = tb.rows.length ? Object.keys(tb.rows[0]) : [];
+  document.querySelector('#tblRawData thead').innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  document.querySelector('#tblRawData tbody').innerHTML = tb.rows.map(r => '<tr>' + cols.map(c => `<td class="mono">${r[c]}</td>`).join('') + '</tr>').join('');
+}
+
+function renderTestsView() {
+  if (!SUMMARY) return;
+  const ts = SUMMARY.tests, rs = SUMMARY.rust_status;
+  document.getElementById('badgeTests').textContent = ts.all_passed ? '9 / 9 LULUS' : 'CEK';
+  document.querySelector('#tblSynTests tbody').innerHTML = ts.tests.map(t => `
+    <tr><td>${t.test}</td><td class="mono">${t.max_abs_error.toExponential(2)}</td><td><span class="badge ok">PASS</span></td></tr>
+  `).join('');
+
+  drawLineChart('cvBench', 'ttBench', {
+    x: ts.benchmark.map(b => b.N),
+    series: [
+      { name: 'DFT Langsung O(N^2)', y: ts.benchmark.map(b => b.dft_direct_sec), color: cssVar('--rose'), width: 2, points: true },
+      { name: 'NumPy FFT O(N log N)', y: ts.benchmark.map(b => b.numpy_fft_sec), color: cssVar('--emerald'), width: 2, points: true }
+    ],
+    logY: true, xLabel: 'Panjang Sinyal N'
+  });
+
+  document.getElementById('rustContractDiv').innerHTML = `
+    <div class="banner ${rs.rustc_found ? 'ok' : 'warn'}">
+      <strong>Status Compiler Rust:</strong> ${rs.status} (rustc_found: ${rs.rustc_found})
+    </div>
+    <p>${rs.message}</p>
+    <p class="mono">Sampel referensi Python tersimpan: ${rs.python_reference_samples} sampel (D2 1.Inside-Outside MQ135).</p>
+  `;
+}
+
+// ============================================================================
+// NAVIGATION, COMMAND PALETTE (Ctrl+K) & TELEMETRY
+// ============================================================================
+async function jumpToExplore(params, fromPreset = false) {
+  switchView('lab');
+  if (!fromPreset) {
+    const matchP = CATALOG.presets.find(p => p.params === params);
+    document.getElementById('presetSelect').value = matchP ? matchP.id : '';
+  }
+  document.getElementById('ctlYear').value = 'all';
+  document.getElementById('ctlMonth').value = 'all';
+  document.getElementById('ctlDay').value = 'all';
+  document.getElementById('ctlHour').value = 'all';
+  document.getElementById('ctlChemical').value = 'all';
+  document.getElementById('ctlRecFilter').value = '';
+  document.getElementById('ctlQuality').value = 'all';
+  document.getElementById('ctlSession').value = 'all';
+  document.getElementById('ctlAgg').value = params.time_agg || 'raw';
+  document.getElementById('ctlStartIdx').value = params.start_idx ?? 0;
+  document.getElementById('ctlEndIdx').value = params.end_idx ?? -1;
+  document.getElementById('ctlBase').value = params.baseline || 'none';
+  document.getElementById('ctlDetrend').value = params.detrend || 'none';
+  document.getElementById('ctlFilter').value = params.filter || 'ma';
+  document.getElementById('ctlFilterB').value = params.filter_b || 'off';
+  document.getElementById('grpMB').style.display = document.getElementById('ctlFilterB').value === 'off' ? 'none' : 'flex';
+  document.getElementById('ctlCausal').value = params.causal !== undefined ? String(params.causal) : '2';
+  document.getElementById('ctlSpecMethod').value = params.spec_method || 'periodogram';
+  document.getElementById('ctlWindow').value = params.window || 'hann';
+
+  if (params.dataset) {
+    document.getElementById('ctlDataset').value = params.dataset;
+    syncDatasetSelectors(false, true);
+  }
+  if (params.year) { document.getElementById('ctlYear').value = params.year; syncDatasetSelectors(true); }
+  if (params.month) { document.getElementById('ctlMonth').value = params.month; syncDatasetSelectors(true); }
+  if (params.day) { document.getElementById('ctlDay').value = params.day; syncDatasetSelectors(true); }
+  if (params.chemical) { document.getElementById('ctlChemical').value = params.chemical; syncDatasetSelectors(true); }
+  if (params.record_key) {
+    const recSel = document.getElementById('ctlRecord');
+    if (![...recSel.options].some(o => o.value === params.record_key)) {
+      recSel.add(new Option(params.record_key, params.record_key));
+    }
+    recSel.value = params.record_key;
+  }
+  if (params.hour) document.getElementById('ctlHour').value = params.hour;
+  if (params.object_id) document.getElementById('ctlObject').value = params.object_id;
+  if (params.session) document.getElementById('ctlSession').value = params.session;
+  if (params.quality_label) document.getElementById('ctlQuality').value = params.quality_label;
+  if (params.ch_a) document.getElementById('ctlChA').value = params.ch_a;
+  if (params.ch_b) document.getElementById('ctlChB').value = params.ch_b;
+  const mVal = params.M || 21;
+  document.getElementById('ctlM').value = mVal; document.getElementById('lblM').textContent = mVal;
+  const oVal = params.order || 4;
+  document.getElementById('ctlOrder').value = oVal; document.getElementById('lblOrd').textContent = oVal;
+  const cVal = params.cutoff || 0.16;
+  document.getElementById('ctlCutoff').value = cVal; document.getElementById('lblCut').textContent = cVal;
+  if (params.band_low !== undefined) document.getElementById('ctlBandLow').value = params.band_low;
+  if (params.band_high !== undefined) document.getElementById('ctlBandHigh').value = params.band_high;
+  document.getElementById('ctlStft').checked = Boolean(params.include_stft);
+  document.getElementById('ctlLeak').checked = Boolean(params.include_leak);
+  if (params.include_stft) SEC_MODE = 'stft';
+  else if (params.include_leak) SEC_MODE = 'leak';
+  else if (SEC_MODE === 'stft' || SEC_MODE === 'leak') SEC_MODE = 'combo';
+  await runExplore(1);
+}
+
+function slicePreset(kind) {
+  const n = EXPLORE ? EXPLORE.selectors.n_total_before_slice : 1500;
+  const s = document.getElementById('ctlStartIdx'), e = document.getElementById('ctlEndIdx');
+  if (kind === 'full') { s.value = 0; e.value = -1; }
+  else if (kind === 'p1') { s.value = 0; e.value = Math.floor(n / 3); }
+  else if (kind === 'p2') { s.value = Math.floor(n / 3); e.value = Math.floor((2 * n) / 3); }
+  else { s.value = Math.floor((2 * n) / 3); e.value = n; }
+  runExplore(1);
+}
+
+function resetZoom() { ZOOM_RANGE = null; renderMainChart(); }
+function changePage(delta) { if (EXPLORE) runExplore(Math.max(1, Math.min(EXPLORE.table.total_pages, CURRENT_PAGE + delta))); }
+function saveCanvasPng(id, fname) {
+  const a = document.createElement('a');
+  a.href = document.getElementById(id).toDataURL('image/png');
+  a.download = fname;
+  a.click();
+}
+function copyText(id) { navigator.clipboard?.writeText(document.getElementById(id).textContent); }
+
+function switchView(vName) {
+  document.querySelectorAll('#viewBar button').forEach(b => b.classList.toggle('active', b.dataset.view === vName));
+  document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'view-' + vName));
+  if (vName === 'lab') renderLabView();
+  if (vName === 'chemo') renderChemoView();
+  if (vName === 'compare') { if (!CMP_DATA) loadComparePreset('beef_cuts'); else runCompare(); }
+  if (vName === 'cal') renderCalendarView(document.querySelector('#calDsPills button.active').dataset.cal);
+  if (vName === 'esp32') renderEsp32View();
+  if (vName === 'audit') renderAuditView();
+  if (vName === 'table') renderTableView();
+  if (vName === 'tests') renderTestsView();
+}
+
+function buildCommandIndex() {
+  CMD_ITEMS = [];
+  CATALOG.presets.forEach(p => CMD_ITEMS.push({ title: p.title, tag: 'Preset Studi Kasus', act: () => jumpToExplore(p.params) }));
+  [
+    ['lab', 'Buka Tab 1: Signal Lab & Osiloskop Streaming'],
+    ['chemo', 'Buka Tab 2: Array E-Nose, Radar Odor Fingerprint & PCA Silhouette'],
+    ['compare', 'Buka Tab 3: Studio Komparasi Lintas-Waktu & Drift Batch'],
+    ['cal', 'Buka Tab 4: Kalender Tahun / Bulan / Hari / Jam'],
+    ['esp32', 'Buka Tab 5: Simulator ESP32-S3 12-Bit HIL, Rust no_std & Gnuplot'],
+    ['audit', 'Buka Tab 6: Matriks Audit 8 Dataset'],
+    ['tests', 'Buka Tab 8: 9 Uji Sintetis & Checklist Slide 156'],
+  ].forEach(([v, lbl]) => CMD_ITEMS.push({ title: lbl, tag: 'Navigasi Workspace', act: () => switchView(v) }));
+
+  Object.entries(CATALOG.datasets).forEach(([dsK, dsV]) => {
+    (dsV.records || []).slice(0, 120).forEach(r => {
+      CMD_ITEMS.push({ title: `${dsV.name.split(':')[0]} • ${r.label}`, tag: dsK.toUpperCase(), act: () => jumpToExplore({ dataset: dsK, record_key: r.key }) });
+    });
+  });
+}
+
+function openCommandModal() {
+  const m = document.getElementById('cmdModal');
+  m.classList.add('open');
+  const inp = document.getElementById('cmdInput');
+  inp.value = '';
+  renderCommandList('');
+  setTimeout(() => inp.focus(), 30);
+}
+function closeCommandModal() { document.getElementById('cmdModal').classList.remove('open'); }
+function renderCommandList(q) {
+  const ql = q.trim().toLowerCase();
+  const hits = CMD_ITEMS.filter(it => !ql || it.title.toLowerCase().includes(ql) || it.tag.toLowerCase().includes(ql)).slice(0, 35);
+  const box = document.getElementById('cmdList');
+  box.innerHTML = hits.map((it, idx) => `
+    <div class="cmd-item" data-cidx="${idx}">
+      <span>${it.title}</span>
+      <span class="badge info">${it.tag}</span>
+    </div>
+  `).join('');
+  box.querySelectorAll('.cmd-item').forEach((el, idx) => {
+    el.onclick = () => { closeCommandModal(); hits[idx].act(); };
+  });
+}
+
+async function pollHealth() {
+  if (!IS_SERVER) {
+    document.getElementById('modePill').innerHTML = '<span class="dot-live"></span>Web Studio &bull; Live JS DSP';
+    document.getElementById('sbRight').textContent = 'Mode Web Studio Statis (GitHub Pages: Snapshot 8 Dataset + Live JS DSP) • Jalankan SPS_ENose_Studio.exe di PC untuk 914 File Mentah';
+    return;
+  }
+  try {
+    const r = await fetch('/api/health');
+    if (r.ok) {
+      const h = await r.json();
+      document.getElementById('modePill').innerHTML = `<span class="dot-live"></span>ONLINE &bull; ${h.archive_files} File`;
+      document.getElementById('sbRight').textContent = `Server v${h.version} | PID ${h.pid} | Uptime ${h.uptime_sec}s | Req #${h.requests_served} | Python ${h.python_version}`;
+    }
+  } catch (_) {
+    document.getElementById('sbRight').textContent = 'Mode Fallback Snapshot (Server lokal tidak aktif)';
+  }
+}
+
+// ============================================================================
+// BOOTSTRAP
+// ============================================================================
+(async function boot() {
+  if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+    try {
+      const r = await fetch('/api/health');
+      if (r.ok) {
+        const h = await r.json();
+        IS_SERVER = Boolean(h && h.archive_found);
+      }
+    } catch (_) {
+      IS_SERVER = false;
+    }
+  }
+  document.getElementById('modePill').innerHTML = IS_SERVER ? '<span class="dot-live"></span>Live Backend (914 File)' : '<span class="dot-live"></span>Web Studio &bull; Live JS DSP';
+  CATALOG = await apiGet('/api/catalog', s => s.catalog);
+  SUMMARY = await apiGet('/api/summary', s => s.summary);
+
+  const dsOpts = Object.keys(CATALOG.datasets).map(k => `<option value="${k}">${CATALOG.datasets[k].name}</option>`).join('');
+  document.getElementById('ctlDataset').innerHTML = dsOpts;
+  document.getElementById('cmpDataset').innerHTML = dsOpts;
+  document.getElementById('cmpDataset').value = 'beef';
+
+  document.getElementById('presetSelect').innerHTML = '<option value="">-- Pilih 12 Preset Kasus Studi SPS --</option>' +
+    CATALOG.presets.map(p => `<option value="${p.id}">${p.title}</option>`).join('');
+
+  syncDatasetSelectors(false);
+  syncCompareSelectors();
+  buildCommandIndex();
+
+  document.getElementById('btnToggleSidebar').onclick = () => document.getElementById('sidebar').classList.toggle('collapsed');
+  document.getElementById('btnTheme').onclick = () => {
+    const html = document.documentElement;
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    switchView(document.querySelector('#viewBar button.active').dataset.view);
+  };
+  document.getElementById('btnCmdK').onclick = openCommandModal;
+  document.getElementById('cmdModal').onclick = e => { if (e.target.id === 'cmdModal') closeCommandModal(); };
+  document.getElementById('cmdInput').oninput = e => renderCommandList(e.target.value);
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandModal(); }
+    if (e.key === 'Escape') closeCommandModal();
+  });
+
+  document.getElementById('btnExportCsv').onclick = () => {
+    if (IS_SERVER) window.open('/api/export_csv?' + buildExploreQuery(1).toString(), '_blank');
+    else if (EXPLORE) {
+      const sc = EXPLORE.signal_chart;
+      const lines = ['x,raw,filtered,residual'];
+      sc.x.forEach((xi, i) => lines.push([xi, sc.raw[i], sc.filtered[i], sc.residual[i]].join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+      a.download = `sps_${EXPLORE.dataset}.csv`; a.click();
+    }
+  };
+  document.getElementById('btnExportFeatCsv').onclick = () => {
+    if (IS_SERVER) {
+      window.open('/api/export_features_csv?' + buildExploreQuery(1).toString(), '_blank');
+    } else if (EXPLORE && EXPLORE.multichannel && EXPLORE.multichannel.channel_features) {
+      const cols = ['channel','y0','peak_max','peak_min','delta_r','rel_resp','mean','std','roughness','auc','max_slope','skewness','kurtosis','crest_factor'];
+      const lines = [cols.join(',')].concat(EXPLORE.multichannel.channel_features.map(r => cols.map(c => r[c] ?? '').join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+      a.download = `enose_features_${EXPLORE.dataset}.csv`; a.click();
+    }
+  };
+  document.getElementById('btnExportRust').onclick = () => {
+    if (IS_SERVER) window.open('/api/export_rust?' + buildExploreQuery(1).toString(), '_blank');
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buildOfflineRust()], { type: 'text/plain' }));
+      a.download = 'esp32s3_enose.rs'; a.click();
+    }
+  };
+  document.getElementById('btnExportGnuplot').onclick = () => {
+    if (IS_SERVER) window.open('/api/export_gnuplot?' + buildExploreQuery(1).toString(), '_blank');
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buildOfflineGnuplot()], { type: 'text/plain' }));
+      a.download = 'sps_multiplot.gp'; a.click();
+    }
+  };
+
+  document.getElementById('presetSelect').onchange = e => {
+    const p = CATALOG.presets.find(x => x.id === e.target.value);
+    if (p) jumpToExplore(p.params, true);
+  };
+  document.getElementById('ctlDataset').onchange = () => {
+    document.getElementById('presetSelect').value = '';
+    ['ctlChemical', 'ctlQuality', 'ctlSession'].forEach(id => document.getElementById(id).value = 'all');
+    document.getElementById('ctlRecFilter').value = '';
+    document.getElementById('ctlAgg').value = 'raw';
+    document.getElementById('ctlStartIdx').value = 0;
+    document.getElementById('ctlEndIdx').value = -1;
+    syncDatasetSelectors(false, true);
+    runExplore(1);
+  };
+  document.getElementById('cmpDataset').onchange = () => { LAST_CMP_KIND = ''; syncCompareSelectors(); };
+  ['ctlYear', 'ctlMonth', 'ctlDay', 'ctlChemical'].forEach(id => {
+    document.getElementById(id).onchange = () => { syncDatasetSelectors(false, false); runExplore(1); };
+  });
+  document.getElementById('ctlHour').onchange = () => {
+    filterRecordList(true);
+    runExplore(1);
+  };
+  document.getElementById('ctlRecFilter').oninput = () => filterRecordList(false);
+  document.getElementById('ctlFilterB').onchange = e => {
+    document.getElementById('grpMB').style.display = e.target.value === 'off' ? 'none' : 'flex';
+    runExplore(1);
+  };
+  ['ctlRecord', 'ctlObject', 'ctlSession', 'ctlQuality', 'ctlAgg', 'ctlChA', 'ctlChB', 'ctlBase', 'ctlDetrend', 'ctlFilter', 'ctlCausal', 'ctlSpecMethod', 'ctlWindow', 'ctlMulti', 'ctlStft', 'ctlLeak'].forEach(id => {
+    document.getElementById(id).onchange = () => runExplore(1);
+  });
+  document.getElementById('ctlSpecLog').onchange = renderSpectrumChart;
+  document.getElementById('ctlM').oninput = e => { document.getElementById('lblM').textContent = e.target.value; };
+  document.getElementById('ctlM').onchange = () => runExplore(1);
+  document.getElementById('ctlMB').oninput = e => { document.getElementById('lblMB').textContent = e.target.value; };
+  document.getElementById('ctlMB').onchange = () => runExplore(1);
+  document.getElementById('ctlOrder').oninput = e => { document.getElementById('lblOrd').textContent = e.target.value; };
+  document.getElementById('ctlOrder').onchange = () => runExplore(1);
+  document.getElementById('ctlCutoff').oninput = e => { document.getElementById('lblCut').textContent = e.target.value; };
+  document.getElementById('ctlCutoff').onchange = () => runExplore(1);
+
+  document.getElementById('viewBar').onclick = e => {
+    const b = e.target.closest('button[data-view]');
+    if (b) switchView(b.dataset.view);
+  };
+  document.getElementById('secModePills').onclick = e => {
+    const b = e.target.closest('button[data-sec]');
+    if (!b) return;
+    SEC_MODE = b.dataset.sec;
+    document.querySelectorAll('#secModePills button').forEach(x => x.classList.toggle('active', x === b));
+    renderSecChart();
+  };
+  document.getElementById('filtDiagPills').onclick = e => {
+    const b = e.target.closest('button[data-fdiag]');
+    if (!b) return;
+    FDIAG_MODE = b.dataset.fdiag;
+    document.querySelectorAll('#filtDiagPills button').forEach(x => x.classList.toggle('active', x === b));
+    renderFilterDiagChart();
+  };
+  document.getElementById('calDsPills').onclick = e => {
+    const b = e.target.closest('button[data-cal]');
+    if (!b) return;
+    document.querySelectorAll('#calDsPills button').forEach(x => x.classList.toggle('active', x === b));
+    renderCalendarView(b.dataset.cal);
+  };
+  document.getElementById('calSearch').oninput = renderCalTable;
+  document.getElementById('d3AuditSearch').oninput = renderAuditView;
+  window.addEventListener('resize', () => switchView(document.querySelector('#viewBar button.active').dataset.view));
+
+  await jumpToExplore(CATALOG.presets[0].params);
+  pollHealth();
+  if (IS_SERVER) setInterval(pollHealth, 4000);
+})();
+</script>
+</body>
+</html>
