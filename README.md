@@ -1,9 +1,9 @@
-# SPS E-Nose Command Studio v3.0 — Multi-Dataset Signal Processing, Chemometrics PCA & ESP32-S3 HIL
+﻿# SPS E-Nose Command Studio v3.0 — Multi-Dataset Signal Processing, Chemometrics PCA & ESP32-S3 HIL
 
 **Penulis:** Muhammad Iqbal Lazuardi (NRP: `2042251073`)  
 **Mata Kuliah:** Sistem Pengolahan Sinyal (SPS)  
 **Basis Metodologi:** `SPS_160_Slide_Akademik.pdf` (Slide 1–160, termasuk 8 Guardrail Slide 156)  
-**Akses Live Dashboard (GitHub Pages):** **[https://laazuardiy9.github.io/sps-enose-command-studio/](https://laazuardiy9.github.io/sps-enose-command-studio/)** *(otomatis aktif setelah publish ke GitHub Pages dari branch `main` folder `/docs`)*
+**Akses Live Dashboard (GitHub Pages):** **[https://laazuardiy9-sudo.github.io/sps-enose-command-studio/](https://laazuardiy9-sudo.github.io/sps-enose-command-studio/)** *(otomatis aktif setelah publish ke GitHub Pages dari branch `main` folder `/docs`)*
 
 ---
 
@@ -115,3 +115,4 @@ python code/test_sps.py
 python code/analyze_sps.py
 gnuplot -p gnuplot/sps_beef_multiplot.gp
 ```
+
